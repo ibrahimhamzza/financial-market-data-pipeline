@@ -10,6 +10,7 @@ All documents in this folder are required by **DEPI Project Documentation Guidel
 | System Analysis & Design | 6 Nov 2026 | Complete | [08](./08_system_analysis_and_design.md) · [09](./09_api_research.md) |
 | Implementation (source code) | 30 Nov 2026 | In progress | Python modules + `python pipeline.py` |
 | Final presentation, testing & reports | 4 Dec 2026 | Not started | DEPI PPT, quality report, test plan |
+| Bonus: live dashboard | — | Implemented | [10](./10_live_dashboard.md) · review gaps [11](./11_concept_vs_code_gaps.md) |
 
 **Out of scope for this pipeline (UI product):** Figma screens, live consumer app URL. The “UI” for this project is Airflow, pgAdmin, and Jupyter notebooks.
 

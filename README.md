@@ -407,3 +407,28 @@ Real run (what the screenshots show): `airflow dags unpause financial_pipeline_d
    * **B (any Windows):** install PostgreSQL inside WSL: `sudo apt install -y postgresql`, `sudo service postgresql start`,
      `sudo -u postgres psql -c "ALTER USER postgres PASSWORD '<pw>';" -c "CREATE DATABASE financial_db;"`. This is a separate database; the first run reloads the history.
 7. Continue with steps 6-7 above. Browse to `http://localhost:8080` from Windows.
+
+---
+
+## 🟢 Bonus: Live dashboard
+
+A read-only web app over `financial_db` that **updates itself** whenever the pipeline starts a run,
+finishes one, or loads new bars. It needs no extra packages: it uses the standard-library HTTP server and
+the project's own SQLAlchemy engine.
+
+```bash
+python -m live.server                  # then open http://127.0.0.1:8050
+python -m live.server --port 9000 --poll 2
+```
+
+It shows close + MA 7/20/50, volume and daily return per symbol (1M–All); latest-session movers
+(`v_top_gainers`); the `pipeline_runs` audit log; data freshness (`v_data_freshness`); volume spikes
+(`v_volume_spikes`); and the same quality checks the DAG runs (`transform/quality.py`). Browsers
+receive updates through Server-Sent Events (`/api/events`). If PostgreSQL goes away, the page shows a
+banner and recovers by itself.
+
+Settings: `LIVE_HOST` (default `127.0.0.1`), `LIVE_PORT` (`8050`), `LIVE_POLL_SECONDS` (`5`).
+Details, endpoints and design decisions: [docs/10_live_dashboard.md](./docs/10_live_dashboard.md).
+Review notes on where the concept PDF and the code differ: [docs/11_concept_vs_code_gaps.md](./docs/11_concept_vs_code_gaps.md).
+
+![Live dashboard](./docs/screenshots/live_dashboard.png)
