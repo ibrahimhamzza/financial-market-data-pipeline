@@ -58,9 +58,15 @@ def _patch_run(monkeypatch, now=None, next_start="2026-11-28"):
 
     monkeypatch.setattr(extractor, "fetch_daily", fake_fetch_daily)
     if callable(next_start):
-        monkeypatch.setattr(extractor, "next_start_date", next_start)
+        monkeypatch.setattr(
+            extractor, "resolve_start_dates",
+            lambda symbols, **k: {t: next_start(t) for t in symbols},
+        )
     else:
-        monkeypatch.setattr(extractor, "next_start_date", lambda s: next_start)
+        monkeypatch.setattr(
+            extractor, "resolve_start_dates",
+            lambda symbols, **k: {t: next_start for t in symbols},
+        )
     if now is not None:
         _set_now(monkeypatch, now)
     return calls

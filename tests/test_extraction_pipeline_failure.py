@@ -34,7 +34,7 @@ def test_run_extraction_all_symbols_fail_raises_extraction_error(monkeypatch):
         raise APIClientError(f"fail {symbol}")
 
     monkeypatch.setattr(extractor, "fetch_daily", fake_fetch_daily)
-    monkeypatch.setattr(extractor, "next_start_date", lambda s: None)
+    monkeypatch.setattr(extractor, "resolve_start_dates", lambda symbols, **k: {t: None for t in symbols})
 
     with pytest.raises(ExtractionError) as exc_info:
         run_extraction(symbols=["AAPL", "MSFT"], incremental=False)
@@ -51,7 +51,7 @@ def test_run_extraction_partial_failure_raises_extraction_error(monkeypatch):
         raise APIClientError("boom")
 
     monkeypatch.setattr(extractor, "fetch_daily", fake_fetch_daily)
-    monkeypatch.setattr(extractor, "next_start_date", lambda s: None)
+    monkeypatch.setattr(extractor, "resolve_start_dates", lambda symbols, **k: {t: None for t in symbols})
 
     with pytest.raises(ExtractionError) as exc_info:
         run_extraction(symbols=["AAPL", "MSFT"], incremental=False)
@@ -66,7 +66,7 @@ def test_run_extraction_empty_no_errors_returns_no_new_data(monkeypatch):
         return pd.DataFrame()
 
     monkeypatch.setattr(extractor, "fetch_daily", fake_fetch_daily)
-    monkeypatch.setattr(extractor, "next_start_date", lambda s: None)
+    monkeypatch.setattr(extractor, "resolve_start_dates", lambda symbols, **k: {t: None for t in symbols})
 
     result = run_extraction(symbols=["AAPL"], incremental=False)
     assert result.empty
@@ -98,13 +98,13 @@ def test_pipeline_records_failed_run_on_extraction_error(monkeypatch, tmp_path):
     def fake_run_extraction(incremental=True):
         raise ExtractionError("all failed", errors={"AAPL": "boom"}, symbols_ok=[])
 
+    monkeypatch.setattr(pipeline, "mark_stale_runs", lambda *a, **k: None)
     monkeypatch.setattr(pipeline, "start_pipeline_run", fake_start_pipeline_run)
     monkeypatch.setattr(pipeline, "finish_pipeline_run", fake_finish_pipeline_run)
     monkeypatch.setattr(pipeline, "run_extraction", fake_run_extraction)
     # Ensure no downstream calls happen
     monkeypatch.setattr(pipeline, "fetch_raw_for_symbols", lambda *a, **k: pd.DataFrame())
-    monkeypatch.setattr(pipeline, "load_raw", lambda *a, **k: 0)
-    monkeypatch.setattr(pipeline, "load_transformed", lambda *a, **k: 0)
+    monkeypatch.setattr(pipeline, "load_batch", lambda *a, **k: {"raw": 0})
     monkeypatch.setattr(pipeline, "run_quality_checks", lambda *a, **k: {})
 
     with pytest.raises(ExtractionError):
@@ -132,7 +132,7 @@ def test_pipeline_handles_no_new_data_without_loading_stale_staging(monkeypatch,
     (tmp_path / "_staging.csv").write_text("stale")
     (tmp_path / "_metrics.csv").write_text("stale")
 
-    calls = {"load_raw": 0, "load_transformed": 0, "quality": 0}
+    calls = {"load_batch": 0, "quality": 0}
 
     def fake_start_pipeline_run():
         return 456
@@ -149,19 +149,18 @@ def test_pipeline_handles_no_new_data_without_loading_stale_staging(monkeypatch,
         empty.attrs["symbols_ok"] = []
         return empty
 
+    monkeypatch.setattr(pipeline, "mark_stale_runs", lambda *a, **k: None)
     monkeypatch.setattr(pipeline, "start_pipeline_run", fake_start_pipeline_run)
     monkeypatch.setattr(pipeline, "finish_pipeline_run", fake_finish_pipeline_run)
     monkeypatch.setattr(pipeline, "run_extraction", fake_run_extraction)
     monkeypatch.setattr(pipeline, "fetch_raw_for_symbols", lambda *a, **k: pd.DataFrame())
-    monkeypatch.setattr(pipeline, "load_raw", lambda *a, **k: calls.__setitem__("load_raw", calls["load_raw"] + 1) or 0)
-    monkeypatch.setattr(pipeline, "load_transformed", lambda *a, **k: calls.__setitem__("load_transformed", calls["load_transformed"] + 1) or 0)
+    monkeypatch.setattr(pipeline, "load_batch", lambda *a, **k: calls.__setitem__("load_batch", calls["load_batch"] + 1) or {"raw": 0})
     monkeypatch.setattr(pipeline, "run_quality_checks", lambda *a, **k: calls.__setitem__("quality", calls["quality"] + 1) or {})
 
     result = pipeline.run_pipeline(record_run=True)
 
     # Should not have loaded anything
-    assert calls["load_raw"] == 0
-    assert calls["load_transformed"] == 0
+    assert calls["load_batch"] == 0
     assert calls["quality"] == 0
     # Stale files removed
     assert not (tmp_path / "_staging.csv").exists()
@@ -192,7 +191,7 @@ def test_calendar_gate_skips_provider_on_weekend(monkeypatch):
         raise AssertionError("provider must not be called on a gated-out weekend")
 
     monkeypatch.setattr(extractor, "fetch_daily", fake_fetch_daily)
-    monkeypatch.setattr(extractor, "next_start_date", lambda s: "2026-11-28")
+    monkeypatch.setattr(extractor, "resolve_start_dates", lambda symbols, **k: {t: "2026-11-28" for t in symbols})
 
     result = run_extraction(symbols=["AAPL"], incremental=True)
 

@@ -35,3 +35,15 @@ FROM transformed_market_data
 WHERE volume_ratio IS NOT NULL
   AND volume_ratio >= 1.5
 ORDER BY trade_date DESC, volume_ratio DESC;
+
+-- v_data_freshness: how stale is each symbol's data?
+-- Business meaning: monitoring. days_behind > 3 on a weekday means ingestion is lagging.
+CREATE OR REPLACE VIEW v_data_freshness AS
+SELECT
+    symbol,
+    MIN(trade_date)                  AS first_date,
+    MAX(trade_date)                  AS last_date,
+    COUNT(*)                         AS bars_loaded,
+    (CURRENT_DATE - MAX(trade_date)) AS days_behind
+FROM raw_market_data
+GROUP BY symbol;

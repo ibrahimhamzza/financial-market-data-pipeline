@@ -28,7 +28,10 @@ def get_logger(name: str, level: Optional[str] = None) -> logging.Logger:
         file_handler = logging.FileHandler(log_dir / "pipeline.log", encoding="utf-8")
         file_handler.setFormatter(formatter)
         root.addHandler(file_handler)
-        root.propagate = False
+        # Propagate so Airflow (which swaps the ROOT logger's handlers for its task-log
+        # handler while a task runs) captures these records in the task log / UI.
+        # The root logger has no handlers outside Airflow, so the CLI never double-prints.
+        root.propagate = True
 
     logger = root.getChild(name)
     return logger

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Iterable, Optional
 
+import numpy as np
 import pandas as pd
 from sqlalchemy import bindparam, text
 from sqlalchemy.engine import Engine
@@ -64,9 +65,30 @@ def fetch_raw_for_symbols(
 
 
 def _records(df: pd.DataFrame, columns: list[str]) -> list[dict]:
+    """DataFrame -> list of dicts safe for SQL.
+
+    NaN / +-inf become Python None (SQL NULL). This matters: PostgreSQL NUMERIC
+    accepts the literal 'NaN' and sorts it ABOVE every number, so a stored NaN
+    would rank first in ``ORDER BY ... DESC`` and pass ``>= 1.5`` filters.
+    """
+    missing = [col for col in columns if col not in df.columns]
+    if missing:
+        raise ValueError(f"Cannot create database records; missing columns: {missing}")
+
     subset = df.loc[:, columns].copy()
-    subset["trade_date"] = pd.to_datetime(subset["trade_date"]).dt.date
-    subset = subset.where(pd.notnull(subset), None)
+
+    dates = pd.to_datetime(subset["trade_date"], errors="coerce")
+    if dates.isna().any():
+        raise ValueError("Cannot load rows with invalid trade_date values")
+    subset["trade_date"] = dates.dt.date
+
+    numeric_columns = subset.select_dtypes(include=["number"]).columns
+    subset[numeric_columns] = subset[numeric_columns].replace([np.inf, -np.inf], np.nan)
+
+    # astype(object) first: a float64 column cannot hold None, so .where(..., None)
+    # on it would silently keep NaN.
+    subset = subset.astype(object)
+    subset = subset.where(pd.notna(subset), None)
     return subset.to_dict(orient="records")
 
 

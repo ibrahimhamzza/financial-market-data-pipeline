@@ -200,3 +200,73 @@ SELECT
     LAG(status) OVER (ORDER BY start_time) AS previous_run_status
 FROM pipeline_runs
 ORDER BY start_time DESC;
+
+
+-- ---------------------------------------------------------------------
+-- Q8. Find gaps in the loaded history (missing trading days)
+-- Business meaning: data-quality check tied to incremental loading. A gap of
+-- more than 4 calendar days (a long weekend is at most 4) means sessions were
+-- skipped, e.g. a failed run or API outage that the watermark stepped over.
+-- Uses: LAG(trade_date) to measure the distance between consecutive bars
+-- ---------------------------------------------------------------------
+WITH spaced AS (
+    SELECT
+        symbol,
+        trade_date,
+        LAG(trade_date) OVER (PARTITION BY symbol ORDER BY trade_date) AS prev_date
+    FROM raw_market_data
+)
+SELECT
+    symbol,
+    prev_date                  AS gap_starts_after,
+    trade_date                 AS gap_ends_on,
+    (trade_date - prev_date)   AS calendar_days_between
+FROM spaced
+WHERE prev_date IS NOT NULL
+  AND (trade_date - prev_date) > 4
+ORDER BY calendar_days_between DESC, symbol;
+
+
+-- ---------------------------------------------------------------------
+-- Q9. Rank symbols by risk in the latest session
+-- Business meaning: which stocks are the most volatile right now, relative
+-- to the other symbols we track?
+-- Uses: DENSE_RANK() and PERCENT_RANK() over the latest trade_date
+-- ---------------------------------------------------------------------
+SELECT
+    symbol,
+    trade_date,
+    ROUND(volatility_20d * 100, 2)                                   AS volatility_20d_pct,
+    DENSE_RANK() OVER (ORDER BY volatility_20d DESC)                 AS risk_rank,
+    ROUND(PERCENT_RANK() OVER (ORDER BY volatility_20d)::numeric, 2) AS risk_percentile
+FROM transformed_market_data
+WHERE trade_date = (SELECT MAX(trade_date) FROM transformed_market_data)
+  AND volatility_20d IS NOT NULL
+ORDER BY risk_rank;
+
+
+-- =====================================================================
+-- VIEWS AND INDEXES live in their own files (single source of truth):
+--   database/views.sql   v_latest_prices, v_top_gainers, v_volume_spikes,
+--                        v_data_freshness
+--   database/schema.sql  composite indexes on (symbol, trade_date) and
+--                        (symbol, trade_date, close_price)
+-- Do NOT redefine them here: CREATE OR REPLACE VIEW cannot change a view's
+-- column list, so a second definition fails once the first one exists.
+-- =====================================================================
+
+-- Verify the deliverables (run after `python -m database.init_db`):
+
+SELECT * FROM v_latest_prices ORDER BY symbol;
+
+-- Top 3 gainers of the most recent trading day
+SELECT symbol, trade_date, ROUND(daily_return * 100, 2) AS return_pct, gainer_rank
+FROM v_top_gainers
+WHERE trade_date = (SELECT MAX(trade_date) FROM v_top_gainers)
+  AND gainer_rank <= 3
+ORDER BY gainer_rank;
+
+SELECT indexname, indexdef
+FROM pg_indexes
+WHERE tablename = 'transformed_market_data'
+ORDER BY indexname;
