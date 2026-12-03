@@ -37,8 +37,10 @@ financial-market-data-pipeline/
 │   ├── db_connector.py         # SQLAlchemy engine (reads from .env)
 │   ├── loader.py               # Inserts DataFrames into DB tables
 │   ├── schema.sql              # CREATE TABLE scripts (run once)
-│   ├── analytics.sql           # Analytical queries with window functions & CTEs
-│   └── views.sql               # CREATE VIEW scripts
+│   ├── analytics.sql           # 9 commented analytical queries (window functions & CTEs)
+│   ├── views.sql               # CREATE VIEW scripts (the only place views are defined)
+│   ├── init_db.py              # `python -m database.init_db`: migrations + schema + views
+│   └── migrations/             # one-off upgrades for databases created with an older schema.sql
 │
 ├── dags/                        # Apache Airflow DAG definition
 │   └── financial_pipeline_dag.py
@@ -169,24 +171,34 @@ cp .env.example .env
 ```bash
 # Make sure PostgreSQL is running, then:
 psql -U postgres -c "CREATE DATABASE financial_db;"
-psql -U postgres -d financial_db -f database/schema.sql
-psql -U postgres -d financial_db -f database/views.sql
+# One command: applies migrations -> schema.sql -> views.sql (idempotent, safe to re-run)
+python -m database.init_db
 ```
+(`psql -f` on the individual files also works, but on a database created with an older
+`schema.sql` run `database/migrations/*.sql` first.)
 
 ### 6. Initialize Airflow
+> **Airflow does not run on native Windows.** On Windows use **WSL2 (Ubuntu 22.04)** — see
+> [Running Airflow on Windows](#running-airflow-on-windows-wsl2) below. On Linux/macOS use the
+> commands as written.
+
 ```bash
 export AIRFLOW_HOME=$(pwd)/airflow_home
+export AIRFLOW__CORE__DAGS_FOLDER=$(pwd)/dags     # without this Airflow looks in airflow_home/dags and finds NO dag
+export AIRFLOW__CORE__LOAD_EXAMPLES=False
 airflow db init
 airflow users create \
     --username admin --password admin \
     --firstname Admin --lastname User \
     --role Admin --email admin@example.com
+python -m database.init_db
 ```
 
 ### 7. Start Airflow
+Use the SAME `export` lines in each terminal (or put them in your shell profile).
 ```bash
-airflow webserver --port 8080 &
-airflow scheduler &
+airflow webserver --port 8080      # terminal 1
+airflow scheduler                  # terminal 2
 # Open http://localhost:8080 — login: admin / admin
 ```
 
@@ -248,10 +260,11 @@ SYMBOLS = ["AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "NVDA", "JPM"]
 | Column | Type | Description |
 |--------|------|-------------|
 | id | SERIAL PK | Auto-increment |
-| run_date | TIMESTAMP | When the pipeline started |
-| status | VARCHAR(20) | 'success' / 'failed' |
-| symbols_processed | INTEGER | How many symbols were fetched |
-| rows_inserted | INTEGER | How many rows were added |
+| start_time | TIMESTAMP | When the pipeline started |
+| end_time | TIMESTAMP | When it finished (NULL while running) |
+| status | VARCHAR(20) | 'running' / 'success' / 'failed' |
+| symbols_processed | INTEGER | Distinct symbols in the batch this run loaded (0 for a no-new-data run) |
+| rows_inserted | INTEGER | NEW raw rows inserted (0 when a re-run finds nothing new) |
 | duration_seconds | NUMERIC | Total pipeline runtime |
 | error_message | TEXT | Error detail if status = failed |
 
@@ -349,3 +362,48 @@ This project is developed as a graduation project for the **Digital Egypt Pionee
 - [Alpha Vantage](https://www.alphavantage.co/) for the financial data API
 - [Apache Airflow](https://airflow.apache.org/) documentation
 - [DEPI Program](https://depi.gov.eg/) for project guidance and mentorship
+
+---
+
+## ⏱️ Airflow DAG (Weeks 9-10)
+
+`dags/financial_pipeline_dag.py` — `extract >> validate >> transform >> load >> quality_check`
+
+| Requirement | Where |
+|---|---|
+| Schedule `0 18 * * 1-5` (weekdays 6 PM, after the 4 PM close) | `schedule="0 18 * * 1-5"` evaluated in **America/New_York**, so it is 6 PM Eastern all year (a bare UTC 18:00 would fire *before* the close). `schedule_interval` is the pre-2.4 name for the same argument. |
+| `retries=3`, `retry_delay=timedelta(minutes=5)` on all tasks | `default_args` |
+| Callables compatible with `PythonOperator` | `extract_task … quality_check_task` in `pipeline.py` (take `**context`, return JSON-serialisable values for XCom) |
+| Execution logging | `@instrumented` logs `[task] START at <UTC>`, `[task] END … duration=… rows=…`, or `[task] FAILED …` + traceback; visible in each task's log in the Airflow UI |
+| Run audit | each execution writes `pipeline_runs` (start/end time, status, symbols, rows, error). A retried `extract` attempt is its own row; `v_data_freshness` / the `pipeline_runs` table show history |
+
+### Test each task in isolation, then the full DAG
+```bash
+airflow tasks test financial_pipeline_dag extract       2026-11-27
+airflow tasks test financial_pipeline_dag validate      2026-11-27
+airflow tasks test financial_pipeline_dag transform     2026-11-27
+airflow tasks test financial_pipeline_dag load          2026-11-27
+airflow tasks test financial_pipeline_dag quality_check 2026-11-27
+airflow dags test  financial_pipeline_dag 2026-11-27     # all 5 tasks in order
+# or everything at once:
+bash scripts/airflow_task_tests.sh
+```
+`airflow tasks test` does not save XCom or task state, so the `pipeline_runs` row opened by an isolated `extract`
+stays `running` (it is closed as `failed` automatically after 60 minutes). Full DAG runs close it properly.
+
+Real run (what the screenshots show): `airflow dags unpause financial_pipeline_dag` then
+`airflow dags trigger financial_pipeline_dag` (or the ▶ button in the UI).
+
+### Running Airflow on Windows (WSL2)
+1. PowerShell (admin): `wsl --install -d Ubuntu-22.04`, reboot, create the Linux user.
+   *(Use 22.04: Airflow 2.8.1 supports Python 3.8–3.11; Ubuntu 24.04 ships 3.12.)*
+2. In Ubuntu: `sudo apt update && sudo apt install -y python3-venv python3-pip postgresql-client`
+3. Copy the project into the Linux home (much faster than `/mnt/d`): `cp -r /mnt/d/depi/<project-folder> ~/pipeline && cd ~/pipeline`
+4. `python3 -m venv venv && source venv/bin/activate`
+5. `pip install "apache-airflow==2.8.1" --constraint https://raw.githubusercontent.com/apache/airflow/constraints-2.8.1/constraints-3.10.txt`
+   then `pip install -r requirements.txt && pip install -U psycopg2-binary`
+6. Create `.env` in this folder (same values as on Windows). Make PostgreSQL reachable as `localhost` from WSL — pick one:
+   * **A (Windows 11):** add `[wsl2]` / `networkingMode=mirrored` to `C:\Users\<you>\.wslconfig`, run `wsl --shutdown`, reopen Ubuntu. `DB_HOST=localhost` then reaches your Windows PostgreSQL.
+   * **B (any Windows):** install PostgreSQL inside WSL: `sudo apt install -y postgresql`, `sudo service postgresql start`,
+     `sudo -u postgres psql -c "ALTER USER postgres PASSWORD '<pw>';" -c "CREATE DATABASE financial_db;"`. This is a separate database; the first run reloads the history.
+7. Continue with steps 6-7 above. Browse to `http://localhost:8080` from Windows.
