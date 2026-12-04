@@ -32,7 +32,7 @@ REPO_URL = "https://github.com/ibrahimhamzza/financial-market-data-pipeline"
 VIDEO_URL = REPO_URL + "/releases/tag/demo-v1"
 
 VOICE = "en-US-AndrewNeural"
-RATE = "+0%"
+RATE = "-5%"
 PAD_SECONDS = 0.35
 FPS = 30
 W, H = 1920, 1080
@@ -167,9 +167,9 @@ def make_architecture() -> Image.Image:
     for i, (num, name, detail, color) in enumerate(tasks):
         x = start + i * (bw + gap)
         draw.rounded_rectangle((x, y, x + bw, y + bh), radius=18, fill=color)
-        draw.text((x + 20, y + 16), num, font=font(22, True), fill=(255, 255, 255, 190))
+        draw.text((x + 20, y + 16), num, font=font(22, True), fill=WHITE)
         draw.text((x + 20, y + 52), name, font=font(32, True), fill=WHITE)
-        draw.text((x + 20, y + 104), detail, font=font(20), fill=(255, 255, 255, 220))
+        draw.text((x + 20, y + 104), detail, font=font(20), fill=(235, 245, 242))
         if i < len(tasks) - 1:
             ax = x + bw + 10
             draw.line((ax, y + bh // 2, ax + gap - 20, y + bh // 2), fill=(150, 165, 165), width=4)
@@ -257,7 +257,9 @@ def make_quality() -> Image.Image:
 
 
 def make_github() -> Image.Image:
-    shot_path = ROOT / "docs/screenshots/github_repo.png"
+    shot_path = ROOT / "docs/screenshots/github_repo_docs.png"
+    if not shot_path.exists():
+        shot_path = ROOT / "docs/screenshots/github_repo.png"
     if not shot_path.exists():
         shot_path = ROOT / "presentation/renders/contact-sheet.png"
     img = Image.open(shot_path).convert("RGB").resize((W, H), Image.LANCZOS)
@@ -336,11 +338,11 @@ def duration_seconds(path: Path) -> float:
     return int(h) * 3600 + int(m) * 60 + float(s)
 
 
-async def synthesize(text: str, out: Path) -> None:
+async def synthesize_chunk(text: str, out: Path) -> None:
     import edge_tts
 
     last_error: Exception | None = None
-    for attempt in range(3):
+    for attempt in range(6):
         try:
             communicate = edge_tts.Communicate(" ".join(text.split()), VOICE, rate=RATE)
             await communicate.save(str(out))
@@ -348,8 +350,45 @@ async def synthesize(text: str, out: Path) -> None:
                 return
         except Exception as exc:  # noqa: BLE001 — retry transient TTS/network errors
             last_error = exc
-        await asyncio.sleep(2 + attempt * 2)
+        await asyncio.sleep(3 + attempt * 2)
     raise RuntimeError(f"edge-tts failed for {out.name}: {last_error}")
+
+
+def split_text(text: str, limit: int = 220) -> list[str]:
+    """Split narration at sentence boundaries so one dropped stream cannot lose a scene."""
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+", " ".join(text.split())) if s.strip()]
+    chunks: list[str] = []
+    current = ""
+    for sentence in sentences:
+        if current and len(current) + 1 + len(sentence) > limit:
+            chunks.append(current)
+            current = sentence
+        else:
+            current = (current + " " + sentence).strip()
+    if current:
+        chunks.append(current)
+    return chunks or [" ".join(text.split())]
+
+
+async def synthesize(text: str, out: Path) -> None:
+    parts = split_text(text)
+    if len(parts) == 1:
+        await synthesize_chunk(parts[0], out)
+        return
+    part_paths: list[Path] = []
+    for index, part in enumerate(parts, 1):
+        part_path = out.with_name(f"{out.stem}.part{index:02d}.mp3")
+        await synthesize_chunk(part, part_path)
+        part_paths.append(part_path)
+    listing = out.with_name(f"{out.stem}.parts.txt")
+    listing.write_text("".join(f"file '{p.name}'\n" for p in part_paths), encoding="utf-8")
+    run([
+        ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0",
+        "-i", str(listing), "-c", "copy", str(out),
+    ])
+    for part in part_paths:
+        part.unlink(missing_ok=True)
+    listing.unlink(missing_ok=True)
 
 
 def build_audio() -> list[float]:
@@ -397,13 +436,15 @@ def build_video(durations: list[float]) -> None:
         video_parts.append(part)
 
     concat_video = BUILD / "video.txt"
-    concat_video.write_text("".join(f"file '{p.name}'\n" for p in video_parts), encoding="utf-8")
+    concat_video.write_text("".join(f"file '{p.resolve()}'\n" for p in video_parts), encoding="utf-8")
     silent = BUILD / "silent.mp4"
     run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0",
          "-i", str(concat_video), "-c", "copy", str(silent)])
 
     concat_audio = BUILD / "audio.txt"
-    concat_audio.write_text("".join(f"file '{(AUDIO / (s.key + '.wav')).name}'\n" for s in SCENES), encoding="utf-8")
+    concat_audio.write_text(
+        "".join(f"file '{(AUDIO / (s.key + '.wav')).resolve()}'\n" for s in SCENES), encoding="utf-8"
+    )
     narration = BUILD / "narration.m4a"
     run([ffmpeg(), "-y", "-hide_banner", "-loglevel", "error", "-f", "concat", "-safe", "0",
          "-i", str(concat_audio), "-c:a", "aac", "-b:a", "192k", str(narration)])
@@ -422,9 +463,18 @@ def build_video(durations: list[float]) -> None:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Build the DEPI demo video")
     parser.add_argument("--audio-only", action="store_true", help="synthesize narration and print durations")
+    parser.add_argument("--skip-audio", action="store_true", help="reuse existing demo/audio WAV files")
     args = parser.parse_args(argv)
 
-    durations = build_audio()
+    if args.skip_audio:
+        missing = [s.key for s in SCENES if not (AUDIO / f"{s.key}.wav").exists()]
+        if missing:
+            parser.error("missing audio for: " + ", ".join(missing))
+        durations = [duration_seconds(AUDIO / f"{s.key}.wav") for s in SCENES]
+        for scene, seconds in zip(SCENES, durations):
+            print(f"{scene.key:16s} {seconds:6.2f}s  {scene.title}")
+    else:
+        durations = build_audio()
     total = sum(durations)
     if total < 150 or total > 210:
         print(f"WARNING: narration is {total:.1f}s; target is 150–210s. Adjust demo/demo_script.md or RATE.",
