@@ -65,12 +65,12 @@ Source: Alpha Vantage API documentation, <https://www.alphavantage.co/documentat
 - Variable: `ALPHA_VANTAGE_API_KEY`
 - Loaded by `python-dotenv` in `config/settings.py`
 - Validated by `require_alpha_vantage_key()`
-- A missing key, an empty key, or a known placeholder such as `your_api_key_here` raises `RuntimeError` **before** any HTTP request is made
+- A missing key, an empty key, or a known example value such as `your_api_key_here` raises `RuntimeError` **before** any HTTP request is made
 - The key is sent as the `apikey` query-string parameter, as required by the provider
 
 **[Provider docs]** A free key can be claimed at <https://www.alphavantage.co/support/#api-key>. Claiming a key means agreeing to Alpha Vantage’s Terms of Service and Privacy Policy.
 
-Never commit a real key. Keep it in `.env`; `.env.example` contains only a placeholder.
+Never commit a real key. Keep it in `.env`; `.env.example` contains only an example value.
 
 ### 2.3 Success payload and column mapping
 

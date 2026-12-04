@@ -155,7 +155,7 @@ def test_instrumented_logs_the_error_and_reraises(staging, monkeypatch, caplog):
 
 
 class FakeTI:
-    """Minimal stand-in for an Airflow TaskInstance with an in-memory XCom."""
+    """Minimal substitute for an Airflow TaskInstance with an in-memory XCom."""
 
     def __init__(self, task_id, store=None, try_number=1, max_tries=3):
         self.task_id, self.store = task_id, store if store is not None else {}

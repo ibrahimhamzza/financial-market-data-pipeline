@@ -57,3 +57,6 @@ demo/audio/
 demo/frames/
 demo/build/
 demo/financial_pipeline_demo.mp4
+
+# Local final submission staging (published on the v1.0.0 GitHub release)
+submission/

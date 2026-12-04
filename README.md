@@ -53,6 +53,8 @@ Evidence: [Data Quality Report](docs/Data_Quality_Report.md) ·
 |---|---|
 | **Interactive snapshot (public)** | **https://ibrahimhamzza.github.io/financial-market-data-pipeline/** |
 | **Demo video (2–4 min)** | **[DEPI demo video](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1)** |
+| **Final release (all deliverables)** | **[v1.0.0](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/v1.0.0)** |
+| **Submission checklist** | **[docs/Submission_Checklist.md](docs/Submission_Checklist.md)** |
 | **Full live SSE app (localhost)** | `python -m live.server` → <http://127.0.0.1:8050> |
 
 The public page is a static, interactive snapshot generated from PostgreSQL on 4 December 2026.
@@ -69,6 +71,12 @@ git push origin $(git subtree split --prefix docs/app):refs/heads/gh-pages
 ```
 
 Deployment method and verification: [`docs/15_deployment.md`](docs/15_deployment.md).
+
+The final **v1.0.0** GitHub release packages the source ZIP, presentation (PPTX/PDF), project
+documentation, data-quality report, ERD and system architecture. The video remains on the
+[`demo-v1`](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1)
+release. The manual DEPI portal upload is tracked in
+[`docs/Submission_Checklist.md`](docs/Submission_Checklist.md).
 
 ---
 

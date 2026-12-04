@@ -402,3 +402,28 @@ The deployment is accepted when all of the following are true:
 8. The public GitHub Pages snapshot returns 200, shows **Snapshot**, and remains interactive for
    symbols, ranges, quality and run history.
 9. `python -m live.export_static` reproduces `docs/app/` from the verified database.
+
+---
+
+## 11. Final submission package (v1.0.0)
+
+The final release is published at
+<https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/v1.0.0>.
+The video remains on the separate
+[`demo-v1`](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1)
+release.
+
+| Deliverable | Release asset |
+|---|---|
+| Source code ZIP | [Financial_Market_Data_Pipeline_Source.zip](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Financial_Market_Data_Pipeline_Source.zip) |
+| Final presentation | [PPTX](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Final.pptx) · [PDF](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Final.pdf) |
+| Project description | [Project_Description.pdf](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Project_Description.pdf) |
+| Project documentation | [Project_Documentation.pdf](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Project_Documentation.pdf) |
+| Data-quality report | [Data_Quality_Report.pdf](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Data_Quality_Report.pdf) |
+| Diagrams | [ERD.png](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/ERD.png) · [system-architecture.png](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/system-architecture.png) |
+| Demo video | [demo-v1](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1) |
+| Live application | <https://ibrahimhamzza.github.io/financial-market-data-pipeline/> |
+
+The local staging copy lives in `submission/` (gitignored). The only manual step is uploading the
+same files to the DEPI portal; status is tracked in
+[`Submission_Checklist.md`](./Submission_Checklist.md).

@@ -20,6 +20,7 @@ Everything in this folder is version-controlled with the project.
 | Live dashboard | [10_live_dashboard.md](./10_live_dashboard.md) | Complete |
 | Concept traceability | [11_concept_vs_code_gaps.md](./11_concept_vs_code_gaps.md) | Complete |
 | Diagrams | [diagrams/README.md](./diagrams/README.md) | Complete — SVG + PNG exports |
+| Final submission | [Submission_Checklist.md](./Submission_Checklist.md) | Complete — DEPI portal upload pending |
 
 ## Data snapshot
 
@@ -36,7 +37,15 @@ Real Airflow 2.8.1 and live-dashboard captures are in [`screenshots/`](./screens
 `airflow_task_logs.png`, `live_dashboard.png`, `live_dashboard_dark.png`,
 `live_dashboard_mobile.png`.
 
-## S4 / S5 delivery slots
+## Final delivery package (v1.0.0)
 
-The only links intentionally left open are the public live-demo URL and the recorded demo video,
-which are S4/S5 deliverables. They are marked in the top-level [README](../README.md).
+All S4/S5 delivery links are live and verified:
+
+| Deliverable | Link |
+|---|---|
+| Public interactive application | <https://ibrahimhamzza.github.io/financial-market-data-pipeline/> |
+| Demo video (2:44) | <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1> |
+| Final release (ZIP, deck, PDFs, diagrams) | <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/v1.0.0> |
+| Submission checklist | [Submission_Checklist.md](./Submission_Checklist.md) |
+
+The only remaining action is the manual upload to the DEPI portal, tracked in the checklist.

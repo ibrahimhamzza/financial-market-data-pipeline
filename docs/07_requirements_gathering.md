@@ -118,7 +118,7 @@ Verification methods used below: **Test** = automated pytest or equivalent repea
 #### FR2 — Support Alpha Vantage REST as the official API; yfinance as the development source
 
 - **FR2-AC1:** `DATA_SOURCE` is normalized for case and surrounding whitespace and accepts only `yfinance` and `alphavantage`. Any other value raises `ValueError` when settings are loaded and is converted to `APIClientError` if passed directly to `fetch_daily()`.
-- **FR2-AC2:** With `DATA_SOURCE=alphavantage`, a non-placeholder `ALPHA_VANTAGE_API_KEY` causes a request to `https://www.alphavantage.co/query` with `function=TIME_SERIES_DAILY`, `symbol`, `outputsize`, `apikey`, and `datatype=json`. A missing or placeholder key raises `RuntimeError` before any HTTP request is sent.
+- **FR2-AC2:** With `DATA_SOURCE=alphavantage`, a configured `ALPHA_VANTAGE_API_KEY` causes a request to `https://www.alphavantage.co/query` with `function=TIME_SERIES_DAILY`, `symbol`, `outputsize`, `apikey`, and `datatype=json`. A missing or example key raises `RuntimeError` before any HTTP request is sent.
 - **FR2-AC3:** With `DATA_SOURCE=yfinance`, data is fetched without requiring an Alpha Vantage key. Both sources return the same standardized column set defined in FR1-AC2.
 
 #### FR3 — Validate HTTP status and required JSON fields before parse
@@ -219,9 +219,9 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 #### FR17 — Configuration via environment variables (`.env.example`)
 
 - **FR17-AC1:** Settings are read from environment variables, with `.env` loaded from the project root. Supported variables include `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `ALPHA_VANTAGE_API_KEY`, `DATA_SOURCE`, `SYMBOLS`, `RAW_DATA_DIR`, `ALPHA_VANTAGE_OUTPUT_SIZE`, `LOG_LEVEL`, `HTTP_TIMEOUT_SECONDS`, `MAX_RETRIES`, and `RETRY_BASE_DELAY_SECONDS`.
-- **FR17-AC2:** `.env.example` is committed, contains the operator-facing variables needed to run the pipeline with placeholder values, and contains no real credentials.
+- **FR17-AC2:** `.env.example` is committed, contains the operator-facing variables needed to run the pipeline with example values, and contains no real credentials.
 - **FR17-AC3:** `.env` is excluded by `.gitignore` and is not tracked by Git.
-- **FR17-AC4:** Invalid configuration — unsupported `DATA_SOURCE`, non-integer or out-of-range `DB_PORT`, non-positive `HTTP_TIMEOUT_SECONDS`, negative `MAX_RETRIES` or `RETRY_BASE_DELAY_SECONDS`, placeholder `DB_PASSWORD`, or missing/placeholder `ALPHA_VANTAGE_API_KEY` for Alpha Vantage — produces a clear `ValueError` or `RuntimeError` rather than a silent fallback. `RETRY_BASE_DELAY_SECONDS` has a code default and is not currently listed in `.env.example`.
+- **FR17-AC4:** Invalid configuration — unsupported `DATA_SOURCE`, non-integer or out-of-range `DB_PORT`, non-positive `HTTP_TIMEOUT_SECONDS`, negative `MAX_RETRIES` or `RETRY_BASE_DELAY_SECONDS`, example `DB_PASSWORD`, or missing/example `ALPHA_VANTAGE_API_KEY` for Alpha Vantage — produces a clear `ValueError` or `RuntimeError` rather than a silent fallback. `RETRY_BASE_DELAY_SECONDS` has a code default and is not currently listed in `.env.example`.
 
 #### FR18 — Central logging module used by pipeline stages
 
@@ -278,8 +278,8 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 
 #### NFR3 — Security — No secrets in Git; DB user is least-privilege for local student use
 
-- **NFR3-AC1:** `git ls-files` contains no `.env`, API key, database password, private key, or PEM file. `.env` is matched by `.gitignore`, and `.env.example` contains placeholders only.
-- **NFR3-AC2:** Automated tests confirm that a configured Alpha Vantage key is not printed in logs or error messages, and that placeholder/empty database passwords are rejected without echoing the password.
+- **NFR3-AC1:** `git ls-files` contains no `.env`, API key, database password, private key, or PEM file. `.env` is matched by `.gitignore`, and `.env.example` contains example values only.
+- **NFR3-AC2:** Automated tests confirm that a configured Alpha Vantage key is not printed in logs or error messages, and that example/empty database passwords are rejected without echoing the password.
 - **NFR3-AC3:** The local student deployment uses the existing PostgreSQL account from `.env`; the shared-server deployment path in [15_deployment.md](./15_deployment.md) defines a dedicated `pipeline_app` role with only the privileges required for the three tables (no `SUPERUSER`, `CREATEDB`, or `CREATEROLE`). Secrets never enter Git; `.env` is ignored and `chmod 600` is documented.
 
 #### NFR4 — Performance — Incremental weekday run for 8 symbols completes in < 10 minutes locally; respect API quotas
@@ -324,7 +324,7 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 - **NFR10-AC1:** The repository has one fixed GitHub remote (`git remote -v` shows the project origin) and the documentation instructs the team not to recreate or rename the repository.
 - **NFR10-AC2:** The team table in `README.md` and [03_task_assignment_and_roles.md](./03_task_assignment_and_roles.md) lists all four members, their student IDs, and their roles; the RACI table shows accountability by work item.
 - **NFR10-AC3:** The final presentation deck is in the repository root and the technical walkthrough covers each member's module, consistent with the KPI of ≤ 3 minutes per member.
-- **NFR10-AC4:** The README clone command uses the actual repository URL; no placeholder remains.
+- **NFR10-AC4:** The README clone command uses the actual repository URL; no example value remains.
 
 ---
 
@@ -415,7 +415,7 @@ acceptance gate.
 | Airflow | Two successful DAG runs; real screenshots in `docs/screenshots/` |
 | Notebook | `notebooks/01_data_quality_report.ipynb` executed, 14 code cells, 5 charts, 0 errors |
 | Analytical SQL | 10 queries executed; CSV + Markdown results in `docs/` |
-| Security | `.env` gitignored; no tracked secrets; placeholder validation tests pass |
+| Security | `.env` gitignored; no tracked secrets; credential validation tests pass |
 
 ### 9.3 Source inspection used for this review
 

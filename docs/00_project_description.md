@@ -52,7 +52,7 @@ no-new-data runs. Full evidence: [Data Quality Report](./Data_Quality_Report.md)
 
 ## 4. Technology
 
-Python 3.10 · pandas · NumPy · PostgreSQL 15 · SQLAlchemy · Apache Airflow 2.8.1 ·
+Python 3.10 · pandas · NumPy · PostgreSQL 14.24 · SQLAlchemy · Apache Airflow 2.8.1 ·
 exchange_calendars (XNYS) · Matplotlib · Jupyter · pytest · Mermaid.
 
 ## 5. Deliverables

@@ -46,7 +46,7 @@ a third-party package and does not affect a test result.
 | `tests/test_api_client.py` | 5 | HTTP status/body validation, Alpha Vantage payload parsing, raw JSON persistence |
 | `tests/test_calculator.py` | 3 | Daily return, moving averages, volume ratio, volatility, max drawdown |
 | `tests/test_cleaner.py` | 3 | Column normalization, invalid-row removal, duplicate handling, volume casting |
-| `tests/test_config_validation.py` | 19 | Data-source values, integer/float validation, placeholder secrets, database URL encoding |
+| `tests/test_config_validation.py` | 19 | Data-source values, integer/float validation, example secrets, database URL encoding |
 | `tests/test_db_hardening.py` | 14 | Unique keys, checks, idempotent load, transaction atomicity, NaN-to-NULL, migrations |
 | `tests/test_extraction_pipeline_failure.py` | 6 | Partial symbol failure, no-new-data sentinel, failed-run audit, stale staging cleanup |
 | `tests/test_extractor_calendar.py` | 12 | Incremental start dates, XNYS gating, per-symbol error isolation |
@@ -129,7 +129,7 @@ Re-generate the inventory:
 | FR18 logging | `utils/logger.py`, `logs/pipeline.log`, Airflow task logs |
 | NFR1 reliability | retry tests + `pipeline_runs` failure/stale handling |
 | NFR2 integrity | `test_db_hardening` + live integrity checks |
-| NFR3 security | no tracked `.env`/keys; placeholder validation tests |
+| NFR3 security | no tracked `.env`/keys; credential validation tests |
 | NFR4 performance | 12.49 s incremental run, far below the 10-minute target |
 | NFR5–NFR10 maintainability, reproducibility, observability, usability, portability | README, docs 14/15, real runs on the documented commands |
 
