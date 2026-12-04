@@ -169,7 +169,8 @@ def symbol_series(symbol: str, days: int = 180, engine: Optional[Engine] = None)
             t.close_price,
             r.volume,
             t.daily_return, t.ma_7, t.ma_20, t.ma_50,
-            t.avg_volume_7d, t.volume_ratio, t.cumulative_return, t.volatility_20d
+            t.avg_volume_7d, t.volume_ratio, t.cumulative_return, t.volatility_20d,
+            t.max_drawdown
         FROM transformed_market_data t
         LEFT JOIN raw_market_data r
                ON r.symbol = t.symbol

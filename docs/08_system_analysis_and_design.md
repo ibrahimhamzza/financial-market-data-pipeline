@@ -22,7 +22,7 @@ See [01_project_proposal.md](./01_project_proposal.md). In one sentence: analyst
 ```mermaid
 flowchart LR
     API["Financial Data API<br/>Alpha Vantage / yfinance"]
-    AF["Airflow DAG<br/>financial_pipeline_dag<br/>0 22 * * 1-5"]
+    AF["Airflow DAG<br/>financial_pipeline_dag<br/>0 18 * * 1-5 America/New_York"]
     CLI["Operator / CLI<br/>python pipeline.py"]
     AN["Analyst<br/>SQL · notebooks"]
 
@@ -135,7 +135,7 @@ flowchart LR
 
 Extract writes the raw vendor JSON files and the batch staging file. Validate reads only the staging CSV. Transform reads the staging CSV and stored raw history, then writes `_metrics.csv`; it performs no database inserts. Load is the only task that writes raw and transformed records to PostgreSQL. Quality check then queries both tables.
 
-`run_pipeline()` is the CLI orchestrator and is the only path that writes the `pipeline_runs` audit rows (through `database/loader.py`). The Airflow DAG imports the five task callables and invokes them directly, so Airflow owns task state and does not update `pipeline_runs`.
+`run_pipeline()` is the CLI orchestrator. Under Airflow, `extract_task()` creates the `pipeline_runs` row and pushes its id/start time through XCom; `quality_check_task()` closes it as `success`, while the DAG's `on_failure_callback` / `on_retry_callback` close failed attempts. Airflow owns task state, and both entry points (CLI and Airflow) write the corresponding `pipeline_runs` audit row.
 
 Modules:
 
@@ -504,12 +504,13 @@ stateDiagram-v2
     end note
 
     note left of failed
-        Airflow task states are separate.
-        Airflow does not update pipeline_runs.
+        Airflow owns task states.
+        Airflow-triggered runs also write
+        pipeline_runs (XCom + callbacks).
     end note
 ```
 
-A transform exception (missing columns, calculation failure, or history-read failure) marks the run failed, just like extraction, validation, load/database, and quality-check errors. If `start_pipeline_run()` fails, the pipeline logs a warning and continues without a `pipeline_runs` row. Airflow task states (queued → running → success | up_for_retry → failed) are owned by Airflow, not our table.
+A transform exception (missing columns, calculation failure, or history-read failure) marks the run failed, just like extraction, validation, load/database, and quality-check errors. If `start_pipeline_run()` fails, the pipeline logs a warning and continues without a `pipeline_runs` row. Airflow task states (queued → running → success | up_for_retry → failed) are owned by Airflow; the matching `pipeline_runs` row is created by `extract` and closed by `quality_check` or the failure/retry callbacks.
 
 ---
 
@@ -658,7 +659,7 @@ classDiagram
 | `ingestion/api_client.py` | `fetch_daily()`, `validate_http_response()`, `save_raw_json()`, `_retry_call()`, `parse_alpha_vantage_payload()`, `APIClientError`, `PayloadValidationError` | Source dispatch, HTTP/payload validation, retries, raw JSON persistence, column standardization |
 | `ingestion/extractor.py` | `run_extraction()`, `ExtractionError` | Symbol loop, incremental start date, error collection, no-new-data result, failure policy |
 | `ingestion/incremental.py` | `get_last_loaded_date()`, `next_start_date()` | High-watermark lookup from `raw_market_data`; full-history fallback on lookup failure |
-| `transform/cleaner.py` | `clean_data()` | Rename/type-cast, forward-fill prices, deduplicate, drop unusable closes, sanitize volume |
+| `transform/cleaner.py` | `clean_data()` | Rename/type-cast, deduplicate, drop missing/invalid OHLCV, sanitize volume |
 | `transform/calculator.py` | `calculate_metrics()` | Daily return, SMA 7/20/50, average volume, volume ratio, cumulative return, volatility, max drawdown |
 | `transform/staged_metrics.py` | `compute_metrics_for_staging()`, `combine_history_and_staging()` | Combine stored history with staging; return metric rows only for staging keys |
 | `transform/quality.py` | `run_quality_checks()` | Post-load counts, duplicate and orphan checks; raises on duplicates/orphans |
@@ -697,11 +698,13 @@ erDiagram
         numeric volume_ratio
         numeric cumulative_return
         numeric volatility_20d
+        numeric max_drawdown
         timestamp loaded_at
     }
     PIPELINE_RUNS {
         serial id PK
-        timestamp run_date
+        timestamp start_time
+        timestamp end_time
         varchar status
         int symbols_processed
         int rows_inserted
@@ -739,7 +742,7 @@ Optional later: Docker Compose with `pipeline` + `postgres` services. No public 
 
 ## 12. UI/UX
 
-Not a product UI. Operator surfaces: Airflow (localhost:8080), pgAdmin or `psql`, Jupyter notebooks. No Figma mockups.
+Not a product UI. Operator surfaces: Airflow (the project instance runs on <http://localhost:8081>; the generic Docker Airflow uses 8080), pgAdmin or `psql`, Jupyter notebooks. No Figma mockups.
 
 ---
 
@@ -768,8 +771,8 @@ This section explains why each technology is used in this repository and separat
 | **`alpha-vantage` Python package** | Listed as a dependency, but the application calls the REST endpoint directly with `requests` | Not used by application code | `requirements.txt`; no import in `ingestion/` |
 | **SQLAlchemy 1.4.52** | Engine/connection management, parameterised SQL, transactions, and DataFrame reads; 1.4 is pinned because Airflow 2.8.1 requires it | Implemented | `database/db_connector.py`, `database/loader.py`, `ingestion/incremental.py`, `transform/quality.py`; `requirements.txt` comment |
 | **psycopg2-binary** | PostgreSQL DBAPI driver selected by the `postgresql+psycopg2` SQLAlchemy URL | Implemented as the driver dependency | `config/settings.py` `database_url()`; `requirements.txt` |
-| **PostgreSQL 15** | Persistent relational store: unique `(symbol, trade_date)` keys, `ON CONFLICT` inserts/upserts, audit table, and SQL window-function analytics | Implemented in code; runtime not verified here | `database/schema.sql`, `database/loader.py`, `database/analytics.sql`, `database/views.sql` |
-| **Apache Airflow 2.8.1** | Control plane: weekday schedule, task dependencies, retries, and run visibility; the CLI path remains available for manual runs | Implemented in code; not verified running here | `dags/financial_pipeline_dag.py`, `pipeline.py`, `requirements.txt` |
+| **PostgreSQL 15** | Persistent relational store: unique `(symbol, trade_date)` keys, `ON CONFLICT` inserts/upserts, audit table, and SQL window-function analytics | Verified 4 Dec 2026: `financial_db` holds 2,216 raw/transformed bars through 2026-12-03 for 8 symbols | `database/schema.sql`, `database/loader.py`, `database/analytics.sql`, `database/views.sql` |
+| **Apache Airflow 2.8.1** | Control plane: weekday schedule, task dependencies, retries, and run visibility; the CLI path remains available for manual runs | Verified 4 Dec 2026: `financial_pipeline_dag` ran twice successfully on the project's port-8081 instance | `dags/financial_pipeline_dag.py`, `pipeline.py`, `requirements.txt` |
 | **pytest** | Offline unit tests for parsing, cleaning, metrics, configuration, and failure policy | Implemented | `tests/` |
 | **Matplotlib / Plotly / Jupyter** | Planned visualization and reporting layer | Listed/planned; the `notebooks/` directory is currently empty | `requirements.txt`, `README.md` |
 | **Docker / Docker Compose** | Optional packaging for a one-command local demo | Not implemented; no `Dockerfile` or `docker-compose.yml` in the repository | Repository tree; `README.md`; §11 |

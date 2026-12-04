@@ -10,7 +10,8 @@ SELECT DISTINCT ON (symbol)
     ma_20,
     ma_50,
     volume_ratio,
-    volatility_20d
+    volatility_20d,
+    max_drawdown
 FROM transformed_market_data
 ORDER BY symbol, trade_date DESC;
 

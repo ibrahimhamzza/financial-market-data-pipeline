@@ -36,6 +36,7 @@ TRANSFORMED_COLUMNS = [
     "volume_ratio",
     "cumulative_return",
     "volatility_20d",
+    "max_drawdown",
 ]
 
 
@@ -122,11 +123,13 @@ _TRANSFORMED_UPSERT_SQL = text(
         """
         INSERT INTO transformed_market_data (
             symbol, trade_date, close_price, daily_return, ma_7, ma_20, ma_50,
-            avg_volume_7d, volume_ratio, cumulative_return, volatility_20d
+            avg_volume_7d, volume_ratio, cumulative_return, volatility_20d,
+            max_drawdown
         )
         VALUES (
             :symbol, :trade_date, :close_price, :daily_return, :ma_7, :ma_20, :ma_50,
-            :avg_volume_7d, :volume_ratio, :cumulative_return, :volatility_20d
+            :avg_volume_7d, :volume_ratio, :cumulative_return, :volatility_20d,
+            :max_drawdown
         )
         ON CONFLICT (symbol, trade_date) DO UPDATE SET
             close_price = EXCLUDED.close_price,
@@ -138,6 +141,7 @@ _TRANSFORMED_UPSERT_SQL = text(
             volume_ratio = EXCLUDED.volume_ratio,
             cumulative_return = EXCLUDED.cumulative_return,
             volatility_20d = EXCLUDED.volatility_20d,
+            max_drawdown = EXCLUDED.max_drawdown,
             loaded_at = NOW()
         """
 )

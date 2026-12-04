@@ -162,6 +162,11 @@ def test_running_the_load_twice_does_not_duplicate(pg_engine):
     assert second["raw"] == 0  # nothing new inserted
     assert _count(pg_engine, "raw_market_data") == 3
     assert _count(pg_engine, "transformed_market_data") == 3
+    with pg_engine.connect() as conn:
+        stored = conn.execute(
+            text("SELECT COUNT(*) FROM transformed_market_data WHERE max_drawdown = 0.1")
+        ).scalar_one()
+    assert stored == 3  # max_drawdown survives the upsert path
 
 
 def test_watermark_advances_after_load(pg_engine):

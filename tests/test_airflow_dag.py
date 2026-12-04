@@ -30,7 +30,11 @@ def dag():
         pytest.skip(f"Airflow not available here: {exc}")
     bag = DagBag(dag_folder=str(DAGS_DIR), include_examples=False)
     assert not bag.import_errors, bag.import_errors
-    return bag.get_dag("financial_pipeline_dag")
+    # Read the parsed DAG directly: get_dag() needs the Airflow metadata DB,
+    # but these tests only verify the DAG definition. This keeps them runnable
+    # before `airflow db init` and independent of the developer's AIRFLOW_HOME.
+    assert "financial_pipeline_dag" in bag.dags
+    return bag.dags["financial_pipeline_dag"]
 
 
 def test_dag_has_the_five_tasks_in_order(dag):

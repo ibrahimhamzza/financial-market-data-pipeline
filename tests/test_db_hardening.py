@@ -164,8 +164,12 @@ def test_real_metrics_store_null_not_nan(pg):
     loader.load_batch(raw, metrics, engine=pg)
 
     assert _scalar(pg, "SELECT COUNT(*) FROM transformed_market_data WHERE ma_50 IS NULL") > 0
-    for col in ("ma_50", "daily_return", "volume_ratio", "volatility_20d", "ma_20"):
+    for col in ("ma_50", "daily_return", "volume_ratio", "volatility_20d", "ma_20",
+                "max_drawdown"):
         assert _scalar(pg, f"SELECT COUNT(*) FROM transformed_market_data WHERE {col} = 'NaN'") == 0
+    # Drawdown is defined from the first bar, so every loaded row has a value.
+    assert _scalar(pg, "SELECT COUNT(*) FROM transformed_market_data WHERE max_drawdown IS NOT NULL") == len(raw)
+    assert _scalar(pg, "SELECT COUNT(*) FROM transformed_market_data WHERE max_drawdown > 0") == 0
 
 
 def test_views_are_not_polluted_by_missing_metrics(pg):
@@ -175,6 +179,7 @@ def test_views_are_not_polluted_by_missing_metrics(pg):
     assert _scalar(pg, "SELECT COUNT(*) FROM v_top_gainers WHERE daily_return = 'NaN'") == 0
     assert _scalar(pg, "SELECT COUNT(*) FROM v_volume_spikes WHERE volume_ratio = 'NaN'") == 0
     assert _scalar(pg, "SELECT COUNT(*) FROM v_top_gainers WHERE gainer_rank = 1") >= 1
+    assert _scalar(pg, "SELECT COUNT(*) FROM v_latest_prices WHERE max_drawdown IS NULL") == 0
 
 
 def test_init_db_is_idempotent(pg):
@@ -186,6 +191,12 @@ def test_init_db_is_idempotent(pg):
         "AND viewname IN ('v_latest_prices','v_top_gainers','v_volume_spikes','v_data_freshness')",
     )
     assert views == 4
+    assert _scalar(
+        pg,
+        "SELECT COUNT(*) FROM information_schema.columns "
+        "WHERE table_schema = current_schema() AND table_name = 'transformed_market_data' "
+        "AND column_name = 'max_drawdown'",
+    ) == 1
 
 
 def test_init_db_upgrades_a_database_with_the_old_pipeline_runs_table(empty_schema_engine):

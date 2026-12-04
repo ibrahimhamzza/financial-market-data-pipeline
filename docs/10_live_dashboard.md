@@ -5,11 +5,13 @@
 
 ![Live dashboard (light)](./screenshots/live_dashboard.png)
 
-> The screenshots were rendered from the eight `raw_data/*_20261120T*.json` files, passed through the
-> project's own `transform/staged_metrics.py`, and served by the real `live/server.py`. A stand-in
-> query layer replaced PostgreSQL, so the "Pipeline runs" panel shows a single run that mirrors
-> `pipeline_runs id=1` in `logs/pipeline.log` (2,008 rows, 7.33 s, 20 Nov 2026). Retake them
-> against your own `financial_db` for the final report.
+![Live dashboard (mobile)](./screenshots/live_dashboard_mobile.png)
+
+> Captured on 4 Dec 2026 from `python -m live.server` connected to the real PostgreSQL
+> `financial_db`: 8 symbols, 2,216 bars, latest session 2026-12-03. The pipeline run that loaded
+> the new window is `pipeline_runs id=4` (208 rows, 12.5 s); the later Airflow-triggered runs
+> `id=5` and `id=6` are recorded as successful no-new-data runs. The dark-mode capture is
+> `live_dashboard_dark.png`.
 
 ## 1. Why this feature
 
@@ -80,7 +82,7 @@ server sends one `status: down` event and the page shows a banner. Both recover 
 | Variable | Default | Meaning |
 |---|---|---|
 | `LIVE_HOST` | `127.0.0.1` | bind address (use `0.0.0.0` only on a trusted network) |
-| `LIVE_PORT` | `8050` | port (Airflow already uses 8080) |
+| `LIVE_PORT` | `8050` | port (the project Airflow UI uses 8081; the generic Docker instance uses 8080) |
 | `LIVE_POLL_SECONDS` | `5` | seconds between change checks |
 
 The app uses the same `DB_*` settings as the pipeline (`config/settings.py`).
@@ -110,5 +112,5 @@ live/static/dashboard.css styles (light + dark)
 live/static/dashboard.js  fetch, SSE, SVG charts, tables
 tests/test_live_app.py    offline + PostgreSQL tests
 docs/10_live_dashboard.md this document
-docs/screenshots/         live_dashboard.png, live_dashboard_dark.png
+docs/screenshots/         live_dashboard.png, live_dashboard_dark.png, live_dashboard_mobile.png
 ```

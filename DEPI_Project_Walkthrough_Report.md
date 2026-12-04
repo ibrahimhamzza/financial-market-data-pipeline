@@ -2,8 +2,7 @@
 
 **Repository:** `/home/hamza/Projects/financial-market-data-pipeline`  
 **Generated:** 2026-10-28  
-**Date Updated:** Wed Nov 04 2026  
-**Read-only investigation - No files modified**
+**Status refreshed:** 2026-12-04 — runtime verification, real screenshots, and current test counts added.
 
 ---
 
@@ -16,7 +15,7 @@ This is a **batch ETL (Extract → Transform → Load)** pipeline for daily OHLC
 - Architecture: `docs/08_system_analysis_and_design.md:18-273`, `README.md:90-122`
 - Implementation: `pipeline.py:1-149`, `ingestion/`, `transform/`, `database/`, `dags/financial_pipeline_dag.py`, `config/settings.py`, `utils/logger.py`
 
-**Current reality:** The codebase contains substantial implementation (ingestion with validation/retry/incremental, cleaning/calculations, loader with idempotent upserts, schema with constraints/indexes/views/analytics SQL, Airflow DAG, tests). However, **no runtime evidence** (no populated DB, no Airflow running, no successful end-to-end run against live DB/API) exists in the repo. The most recent fix addresses P0 extraction failure propagation; no-new-data is now treated as a legitimate success path.
+**Current reality (4 Dec 2026):** The pipeline is now verified end-to-end. `financial_db` holds **2,216 raw and 2,216 transformed bars** for **8 symbols** from 2025-10-28 through **2026-12-03**, with zero duplicate keys, zero orphans, zero close-price mismatches, and fully populated metrics on the latest session. `pipeline_runs id=4` loaded **208 new rows** successfully from **Alpha Vantage** for all 8 symbols (the free-tier 1 req/s limit triggered retries that all succeeded); the **yfinance** provider path is separately verified and selectable with `DATA_SOURCE=yfinance`. A project-local **Airflow 2.8.1** instance ran `financial_pipeline_dag` twice successfully (`scheduled__2026-12-02T23:00:00+00:00` and `manual__2026-12-04T07:57:38+00:00`), and real UI screenshots are in `docs/screenshots/airflow_*.png`. The live dashboard was captured against the real PostgreSQL database (`docs/screenshots/live_dashboard*.png`). The full test suite is **147 passed, 0 failed, 0 skipped**. Remaining gaps are the Jupyter notebook deliverable, some diagram exports, and external Phase 0 evidence.
 
 ---
 
@@ -28,14 +27,14 @@ Based on `Financial Pipeline — Project Plan.html` (Phases 0-2), `docs/02_proje
 |---|---|---|---|---|---|
 | **Phase 0: Kickoff & Setup** | Repo, team, env, proposal, board, meetings | Repo exists with structure, `.env.example`, `requirements.txt`, `README.md`, `docs/` pack. Team listed. | `.git/`, `origin https://github.com/ibrahimhamzza/financial-market-data-pipeline.git`, `README.md:10-16`, `docs/01_project_proposal.md:5,95-99`, `docs/03_task_assignment_and_roles.md:7-12` | **Partially implemented** (Requires external confirmation) | Prove DEPI registration, collaborators added, proposal submitted/PDF, shared task board, weekly sync meetings. No local evidence. |
 | **Phase 1: Research & Architecture Design** | Architecture, stack, config, logging, API research, schema/ERD | Architecture in Mermaid/ASCII, stack chosen, `config/settings.py`, `utils/logger.py`, `docs/09_api_research.md`, `database/schema.sql` with indexes, ERD in Mermaid. | `docs/08_system_analysis_and_design.md:18-273`, `README.md:90-139`, `config/settings.py:1-73`, `utils/logger.py:1-34`, `docs/09_api_research.md:1-100`, `database/schema.sql:1-58` | **Partially implemented** | Export architecture diagram and ERD as images (`.png/.svg/.drawio`); manual API testing evidence missing. No diagrams found outside venv. |
-| **Phase 2: Data Ingestion Module** | API client, validation, retry, extractor, incremental, raw storage, DB connector/loader | Full implementation with validation, retry (exponential backoff), yfinance/Alpha Vantage, raw JSON saving, incremental watermark, idempotent loader, schema. | `ingestion/api_client.py:1-247`, `ingestion/extractor.py:1-120`, `ingestion/incremental.py:1-47`, `database/db_connector.py:1-28`, `database/loader.py:1-192`, `database/schema.sql:1-58`, `raw_data/.gitkeep` | **Implemented in code but not verified end-to-end** | Schema application not proven locally; need actual DB run; recent fix addresses P0 but runtime verification needed. |
-| **Phase 3: Transformation & Metrics** | Cleaner, calculator, transformed table | Implemented. | `transform/cleaner.py:1-68`, `transform/calculator.py:1-59`, `transform/staged_metrics.py:1-100`, `database/schema.sql:18-33` (transformed table) | **Implemented in code but not verified end-to-end** | Needs real data + DB to verify calculations end-to-end. |
-| **Phase 4: SQL Analytics & Incremental** | Analytics SQL, views, indexes, pipeline_runs | Implemented. | `database/analytics.sql:1-125`, `database/views.sql:1-37`, `database/schema.sql:35-58`, `ingestion/incremental.py:1-47`, `database/loader.py:144-192` | **Implemented in code but not verified end-to-end** | SQL not executed against populated DB. |
-| **Phase 5: Airflow Orchestration** | DAG, tasks, scheduling, retries | Implemented. | `dags/financial_pipeline_dag.py:1-48`, `pipeline.py:1-149` | **Implemented in code but not verified end-to-end** | Airflow not running; no UI screenshots/logs in repo. |
-| **Phase 6: Testing, Quality, Viz** | Tests, quality checks, notebooks | Tests exist and pass offline; quality checks implemented (queries DB); notebooks present. | `tests/*.py` (7 files), `transform/quality.py:1-56`, `notebooks/` exists | **Partially implemented / Implemented in code but not verified end-to-end** | Quality checks require DB; notebooks may not have executed outputs shown. |
-| **Phase 7: Docs & Presentation** | README, diagrams, slides | Extensive docs; diagrams only Mermaid. | `README.md`, `docs/`, no exported diagram images outside venv | **Partially implemented** | Export diagrams, prepare DEPI PPT/final PDF/ZIP, rehearsal. |
+| **Phase 2: Data Ingestion Module** | API client, validation, retry, extractor, incremental, raw storage, DB connector/loader | Full implementation with validation, retry (exponential backoff), yfinance/Alpha Vantage, raw JSON saving, incremental watermark, idempotent loader, schema. | `ingestion/api_client.py:1-247`, `ingestion/extractor.py:1-120`, `ingestion/incremental.py:1-47`, `database/db_connector.py:1-28`, `database/loader.py:1-192`, `database/schema.sql:1-58`, `raw_data/.gitkeep` | **Verified 4 Dec 2026** | Live Alpha Vantage + yfinance calls succeeded; 2,216 bars loaded; P0 extraction-failure handling exercised. |
+| **Phase 3: Transformation & Metrics** | Cleaner, calculator, transformed table | Implemented. | `transform/cleaner.py:1-68`, `transform/calculator.py:1-59`, `transform/staged_metrics.py:1-100`, `database/schema.sql:18-34` (transformed table) | **Verified 4 Dec 2026** | Metrics (including `max_drawdown`) are populated in PostgreSQL for all 2,216 rows. |
+| **Phase 4: SQL Analytics & Incremental** | Analytics SQL, views, indexes, pipeline_runs | Implemented. | `database/analytics.sql:1-150`, `database/views.sql:1-37`, `database/schema.sql:35-59`, `ingestion/incremental.py:1-47`, `database/loader.py:144-192` | **Verified 4 Dec 2026** | Schema, migrations, views, and analytics ran against the populated DB; incremental window fetched 2026-10-28 → 2026-12-03. |
+| **Phase 5: Airflow Orchestration** | DAG, tasks, scheduling, retries | Implemented. | `dags/financial_pipeline_dag.py:1-70`, `pipeline.py:1-330` | **Verified 4 Dec 2026** | Airflow 2.8.1 ran both a scheduled and a manual DAG run to `success`; real UI screenshots captured. |
+| **Phase 6: Testing, Quality, Viz** | Tests, quality checks, notebooks | Tests pass; quality checks implemented (queries DB); notebooks still absent; bonus live dashboard implemented. | `tests/*.py`, `transform/quality.py:1-56`, `live/`, `docs/screenshots/` | **Implemented / verified (notebooks still missing)** | 147 tests pass; dashboard captured; Jupyter notebooks remain the main FR16 gap. |
+| **Phase 7: Docs & Presentation** | README, diagrams, slides | Extensive docs; Mermaid sources plus PNG/SVG exports in `docs/diagrams/exports/`; slides present. | `README.md`, `docs/`, `docs/diagrams/exports/` | **Mostly implemented** | Refresh two diagram exports after the schedule/ERD text corrections; prepare final PDF/ZIP and rehearsal. |
 
-**Actual current phase:** **Between Phase 2-5 (Implementation)** - core modules are written, but **no end-to-end run against real DB/API has been demonstrated by repo evidence**. Tests pass offline with mocks. This is "implemented in code but not verified end-to-end" overall.
+**Actual current phase:** **Operational core; documentation and presentation polish.** The real DB/API/Airflow path is verified and screenshotted. Remaining work is the FR16 notebook deliverable, diagram exports, and external Phase 0 evidence — not the core ETL or orchestration.
 
 ---
 
@@ -47,7 +46,7 @@ Based on `Financial Pipeline — Project Plan.html` (Phases 0-2), `docs/02_proje
 2. **Which API/service?** Supports **Alpha Vantage** (`TIME_SERIES_DAILY`) and **yfinance**. See `ingestion/api_client.py:29,194-215,100-156`, `docs/09_api_research.md:10-73`.
 3. **Type of data:** Daily OHLCV (Open, High, Low, Close, Volume) for equities - `README.md:112-114`, `ingestion/api_client.py:27`, `docs/09_api_research.md:20-46`.
 4. **Symbols/tickers:** Configured via `SYMBOLS` env var, default `AAPL,MSFT,GOOGL,AMZN,META,TSLA,NVDA,JPM` - `config/settings.py:45`, `README.md:210-212`, `docs/01_project_proposal.md:35`.
-5. **Extraction frequency/date range:** Orchestrated daily on weekdays at 22:00 UTC (`schedule="0 22 * * 1-5"`, `dags/financial_pipeline_dag.py:37`). Incremental extraction uses watermark (last loaded date per symbol) - `ingestion/incremental.py:17-47`, `ingestion/extractor.py:31-37`. Date range depends on API/source and incremental state; Alpha Vantage `compact` ~last 100 sessions, `full` = full history (`docs/09_api_research.md:57`).
+5. **Extraction frequency/date range:** Orchestrated daily on weekdays at 18:00 America/New_York (`schedule="0 18 * * 1-5"`, `dags/financial_pipeline_dag.py`), after the 16:00 market close. Incremental extraction uses watermark (last loaded date per symbol) - `ingestion/incremental.py:17-47`, `ingestion/extractor.py:31-37`. Date range depends on API/source and incremental state; Alpha Vantage `compact` ~last 100 sessions, `full` = full history (`docs/09_api_research.md:57`).
 6. **Intended vs runtime default:** `docs/09_api_research.md:6,97-100` says yfinance default for dev, Alpha Vantage for official API requirement. **Runtime default:** `config/settings.py:42` sets `DATA_SOURCE = (_env("DATA_SOURCE", "yfinance") or "yfinance").lower()` - so **yfinance is the actual runtime default**. Alpha Vantage is intended for official demonstration per docs.
 7. **Live/historical/batch/streaming:** **Batch-based** extraction. No streaming/websocket code. Daily scheduled batch via Airflow. Not real-time streaming.
 8. **One extracted record contains:** Standardized OHLCV - `symbol`, `trade_date`, `open_price`, `high_price`, `low_price`, `close_price`, `volume` - `ingestion/api_client.py:54-66`, `README.md:218-230`.
@@ -116,15 +115,15 @@ flowchart LR
 | **alpha-vantage** | Alpha Vantage client (listed) | Official API option | Listed but code uses `requests` directly | `requirements.txt:10`, `ingestion/api_client.py:29,194-215` | Configured/listed (code uses requests directly) |
 | **SQLAlchemy** | ORM/SQL toolkit | DB engine, queries | DB layer | `requirements.txt:14` (1.4.52 for Airflow compat), `database/db_connector.py:7-11`, `database/loader.py:8-12` | Implemented |
 | **psycopg2-binary** | PostgreSQL driver | DB connectivity | SQLAlchemy driver | `requirements.txt:15` | Implemented |
-| **Apache Airflow** | Workflow orchestrator | Schedule DAG, retries, dependencies | DAG | `requirements.txt:18`, `dags/financial_pipeline_dag.py:13-15` | Implemented in code, **not verified running** |
+| **Apache Airflow** | Workflow orchestrator | Schedule DAG, retries, dependencies | DAG | `requirements.txt:18`, `dags/financial_pipeline_dag.py` | **Verified 4 Dec 2026** (two successful runs, screenshots) |
 | **python-dateutil** | Date utilities | Listed as dependency | Listed | `requirements.txt:19` | Configured |
 | **matplotlib** | Plotting | Viz (planned) | Listed/notebooks | `requirements.txt:22`, `README.md:135` | Configured (notebooks exist) |
 | **plotly** | Interactive plotting | Viz (planned) | Listed/notebooks | `requirements.txt:23`, `README.md:135` | Configured |
 | **jupyter/notebook** | Notebooks | Analysis/reporting | `notebooks/` exists | `requirements.txt:24-25` | Configured |
 | **pytest/pytest-cov** | Testing | Unit tests | `tests/` | `requirements.txt:28-29` | Implemented (offline tests pass) |
-| **PostgreSQL** | Relational DB | Store raw/transformed/audit | Schema/loader/quality | `README.md:133`, `database/schema.sql` | Implemented in code, **not verified running/populated** |
+| **PostgreSQL** | Relational DB | Store raw/transformed/audit | Schema/loader/quality | `README.md:133`, `database/schema.sql` | **Verified 4 Dec 2026** (2,216 bars, 8 symbols, through 2026-12-03) |
 | **Git/GitHub** | VCS | Collaboration | `.git/`, remote | `.git/`, `git remote -v` | Implemented |
-| **Docker/Docker Compose** | Containerization | Optional extension | `docker-compose.yml` exists in listing | `README.md:84`, `README.md:138` (optional) | **Configured/listed, not verified operational** |
+| **Docker/Docker Compose** | Containerization | Optional extension | No Compose file in the repository | `docs/11` §A | **Not implemented (optional)** |
 | **MongoDB** | NoSQL | Optional raw JSON store | Listed as optional | `requirements.txt:31` commented, `README.md:88` | **Planned only** |
 | **Logging** | Observability | Centralized logging | `utils/logger.py` | Used throughout | Implemented |
 
@@ -139,8 +138,8 @@ flowchart LR
 | Table | Purpose | Key columns (types) | Constraints/Indexes |
 |---|---|---|---|
 | **`raw_market_data`** | Raw OHLCV from vendor | `id` SERIAL PK, `symbol` VARCHAR(10) NOT NULL, `trade_date` DATE NOT NULL, `open_price`/`high_price`/`low_price`/`close_price` NUMERIC(12,4) NOT NULL, `volume` BIGINT NOT NULL CHECK(volume>=0), `loaded_at` TIMESTAMP DEFAULT NOW() | `UNIQUE(symbol,trade_date)`, `CHECK(high_price>=low_price)`, indexes `idx_raw_symbol_date`, `idx_raw_symbol_date_close` |
-| **`transformed_market_data`** | Calculated metrics | `id` SERIAL PK, `symbol` VARCHAR(10) NOT NULL, `trade_date` DATE NOT NULL, `close_price` NUMERIC(12,4) NOT NULL, `daily_return` NUMERIC(10,6), `ma_7/ma_20/ma_50` NUMERIC(12,4), `avg_volume_7d` NUMERIC(20,2), `volume_ratio` NUMERIC(10,4), `cumulative_return` NUMERIC(10,6), `volatility_20d` NUMERIC(10,6), `loaded_at` TIMESTAMP DEFAULT NOW() | `UNIQUE(symbol,trade_date)`, indexes `idx_transformed_symbol_date`, `idx_transformed_symbol_date_close` |
-| **`pipeline_runs`** | Audit log | `id` SERIAL PK, `run_date` TIMESTAMP DEFAULT NOW(), `status` VARCHAR(20) CHECK(status IN ('success','failed','running')), `symbols_processed` INTEGER, `rows_inserted` INTEGER, `duration_seconds` NUMERIC(12,3), `error_message` TEXT | Index `idx_pipeline_runs_date DESC` |
+| **`transformed_market_data`** | Calculated metrics | `id` SERIAL PK, `symbol` VARCHAR(10) NOT NULL, `trade_date` DATE NOT NULL, `close_price` NUMERIC(12,4) NOT NULL, `daily_return` NUMERIC(10,6), `ma_7/ma_20/ma_50` NUMERIC(12,4), `avg_volume_7d` NUMERIC(20,2), `volume_ratio` NUMERIC(10,4), `cumulative_return` NUMERIC(10,6), `volatility_20d` NUMERIC(10,6), `max_drawdown` NUMERIC(10,6), `loaded_at` TIMESTAMP DEFAULT NOW() | `UNIQUE(symbol,trade_date)`, indexes `idx_transformed_symbol_date`, `idx_transformed_symbol_date_close` |
+| **`pipeline_runs`** | Audit log | `id` SERIAL PK, `start_time` TIMESTAMP DEFAULT NOW(), `end_time` TIMESTAMP, `status` VARCHAR(20) CHECK(status IN ('success','failed','running')), `symbols_processed` INTEGER, `rows_inserted` INTEGER, `duration_seconds` NUMERIC(12,3), `error_message` TEXT | Index `idx_pipeline_runs_date` on `start_time DESC`; `CHECK (end_time IS NULL OR end_time >= start_time)` |
 
 **Views:** `v_latest_prices`, `v_top_gainers`, `v_volume_spikes` in `database/views.sql:1-37`. **Analytics:** `database/analytics.sql:1-125` has window functions/CTEs.
 
@@ -156,7 +155,7 @@ flowchart LR
 1. Extract: `fetch_daily('AAPL')` returns DataFrame with `symbol='AAPL', trade_date=2024-01-02, open_price=100.0, high_price=110.0, low_price=90.0, close_price=105.0, volume=1000` (standardized by `api_client.py:54-66`).
 2. Saved as `raw_data/AAPL_20240102T...Z.json` (`api_client.py:68-77`).
 3. Written to `raw_data/_staging.csv` by `extract_task()` (`pipeline.py:49`).
-4. Cleaned/validated by `cleaner.py` (types, dedup, forward-fill) → passed to `staged_metrics.py` which combines with history and calls `calculator.py` for metrics.
+4. Cleaned/validated by `cleaner.py` (types, dedup, drop invalid rows) → passed to `staged_metrics.py` which combines with history and calls `calculator.py` for metrics.
 5. `load_raw()` inserts into `raw_market_data` with `ON CONFLICT DO NOTHING` (`loader.py:81-95`).
 6. `load_transformed()` upserts into `transformed_market_data` with metrics (`loader.py:106-133`).
 
@@ -165,8 +164,8 @@ flowchart LR
 ## 7) Transformations, Validation, and Data Quality
 
 ### Transformations (`transform/`)
-- **Cleaner** (`cleaner.py:28-68`): renames columns via `COLUMN_MAP`, uppercases symbols, converts dates to naive datetimes, coerces prices/volume to numeric, sorts by symbol/date, forward-fills prices within symbol (`groupby.ffill()`), drops duplicates keeping last, drops rows with NaN close/symbol/date, fills volume NaN with 0 (clipped >=0, int64), drops rows where high < low, resets index.
-- **Calculator** (`calculator.py:12-59`): per-symbol groups sorted by date; `daily_return = close.pct_change()`, `ma_7/ma_20/ma_50` via `rolling().mean()` with `min_periods` = window size, `avg_volume_7d = volume.rolling(7,min_periods=7).mean()`, `volume_ratio = volume/avg_volume_7d`, `cumulative_return = (1+daily_return.fillna(0)).cumprod()-1`, `volatility_20d = daily_return.rolling(20,min_periods=20).std()`, `max_drawdown = cumulative_return - cumulative_return.cummax()`. Early windows remain NaN.
+- **Cleaner** (`cleaner.py:28-68`): renames columns via `COLUMN_MAP`, uppercases symbols, converts dates to naive datetimes, coerces prices/volume to numeric, sorts by symbol/date, drops duplicates keeping last, drops rows with missing/invalid OHLCV, drops rows where high < low, resets index. It does **not** forward-fill prices.
+- **Calculator** (`calculator.py:12-59`): per-symbol groups sorted by date; `daily_return = close.pct_change()`, `ma_7/ma_20/ma_50` via `rolling().mean()` with `min_periods` = window size, `avg_volume_7d = volume.rolling(7,min_periods=7).mean()`, `volume_ratio = volume/avg_volume_7d`, `cumulative_return = (1+daily_return.fillna(0)).cumprod()-1`, `volatility_20d = daily_return.rolling(20,min_periods=20).std()`, `max_drawdown = cumulative_return - cumulative_return.cummax()`. Early rolling windows remain NaN. `max_drawdown` is persisted through `database/migrations/003_max_drawdown.sql`, `database/loader.py`, and exposed by `v_latest_prices`.
 - **Staged metrics** (`staged_metrics.py:70-100`): combines history + staging (history first, staging last, drop duplicates keep last), cleans, calculates metrics on full combined history, then filters to only staging keys (ensures correct cumulative/rolling windows).
 
 ### Validation
@@ -191,12 +190,12 @@ flowchart LR
 ### What is Airflow?
 Apache Airflow is a workflow orchestration platform for scheduling and monitoring DAGs (Directed Acyclic Graphs) of tasks with dependencies, retries, and logging. Here used to schedule batch ETL runs.
 
-### DAG (`dags/financial_pipeline_dag.py:1-48`)
+### DAG (`dags/financial_pipeline_dag.py`)
 - **DAG ID:** `financial_pipeline_dag`
-- **Schedule:** `schedule="0 22 * * 1-5"` (weekdays at 22:00 UTC) - `line 37`
-- **Start date:** `datetime(2026, 10, 26)` - `line 36`
-- **Catchup:** `False` - `line 38`
-- **Max active runs:** `1` - `line 39`
+- **Schedule:** `schedule="0 18 * * 1-5"` evaluated in `America/New_York` (weekdays at 18:00 Eastern, after the 16:00 close)
+- **Start date:** `pendulum.datetime(2026, 10, 26, tz=America/New_York)`
+- **Catchup:** `False`
+- **Max active runs:** `1`
 - **Default args:** `retries=3`, `retry_delay=timedelta(minutes=5)`, `owner="depi-financial-pipeline"`, `depends_on_past=False` - `lines 24-30`
 - **Tasks:** `extract`, `validate`, `transform`, `load`, `quality_check` (PythonOperators calling functions from `pipeline.py`) - `lines 42-46`
 - **Dependencies:** `extract >> validate >> transform >> load >> quality_check` - `line 48`
@@ -214,36 +213,41 @@ Apache Airflow is a workflow orchestration platform for scheduling and monitorin
 - `run_pipeline()` short-circuits on no-new-data, records `pipeline_runs` status `success` with `no_new_data: true` (uses existing status constraint) - `pipeline.py:113-128`.
 
 ### Operational status
-**Not verified operational.** DAG is defined, but Airflow not running in repo evidence (no `airflow_home/` logs showing runs, no screenshots). Requires Airflow installation/setup per `README.md:176-191`.
+**Verified 4 Dec 2026.** The project Airflow 2.8.1 instance (isolated `.airflow/` metadata, DAGs folder `dags/`, port 8081) ran `financial_pipeline_dag` twice successfully:
+
+- `scheduled__2026-12-02T23:00:00+00:00` — `success`, 4m49s.
+- `manual__2026-12-04T07:57:38+00:00` — `success`, 24s.
+
+Both runs wrote `pipeline_runs` rows (`id=5` and `id=6`) and produced real UI captures in `docs/screenshots/airflow_dag_list.png`, `airflow_grid.png`, `airflow_graph.png`, `airflow_run_success.png`, and `airflow_task_logs.png`.
 
 ---
 
 ## 9) Testing and Verification Results
 
 ### Test files (`tests/`)
+
 | File | Coverage |
 |---|---|
-| `tests/test_api_client.py` | HTTP validation, Alpha Vantage parsing, error cases (note/rate limit) - uses fakes/mocks |
-| `tests/test_cleaner.py` | Deduplication, forward-fill, column standardization - pure pandas, no DB/API |
-| `tests/test_calculator.py` | Daily returns, moving averages windows, per-symbol grouping - pure pandas |
-| `tests/test_extraction_pipeline_failure.py` | Extraction failures (all/partial), no-new-data, pipeline failure/success recording - mocks throughout |
-| `tests/test_staged_metrics.py` | Staged metrics with history, windows/cumulative - pure pandas |
-| `tests/__init__.py` | Package init |
+| `tests/test_api_client.py` | HTTP validation, Alpha Vantage parsing, error cases (note/rate limit) |
+| `tests/test_cleaner.py` | Deduplication, invalid-row dropping, column standardization |
+| `tests/test_calculator.py` | Daily returns, moving-average windows, per-symbol grouping |
+| `tests/test_staged_metrics.py` | Staged metrics with history, windows, cumulative return, drawdown |
+| `tests/test_extraction_pipeline_failure.py` | All/partial extraction failures, no-new-data, run recording |
+| `tests/test_extractor_calendar.py` | XNYS session gate and expected-session handling |
+| `tests/test_market_calendar.py` | Market-calendar helpers |
+| `tests/test_incremental.py` | Watermark calculation and no-new-data paths |
+| `tests/test_db_hardening.py` | PostgreSQL round-trip, constraints, migrations, views |
+| `tests/test_live_app.py` | Live API/SSE layer + PostgreSQL-backed queries |
+| `tests/test_config_validation.py` | Settings and required-environment validation |
+| `tests/test_airflow_dag.py` | DAG parses without metadata DB, five tasks, order, schedule |
 
-**All tests are offline unit tests using mocks/fakes - no live API calls, no DB connections.**
+### Test run (PostgreSQL available)
+**Command:** `cd /home/hamza/Projects/financial-market-data-pipeline && .venv/bin/python -m pytest -q`
+**Result:** **147 passed, 0 failed, 0 skipped, 1 warning in 14.93s** (warning: Airflow/Pendulum deprecation notice). A fresh re-run on 4 Dec 2026 after the documentation pass gave the same result in **14.17s**.
 
-### Important gaps
-- No DB integration tests
-- No end-to-end tests against real DB
-- No Airflow DAG tests
-- Quality checks require DB (untested here)
-- Loader requires DB (untested)
+The earlier “offline only” limitation no longer applies: `test_db_hardening.py` and `test_live_app.py` exercise real PostgreSQL schemas (throw-away `t_<uuid>` schemas), and `test_airflow_dag.py` verifies the actual DAG definition. `test_airflow_dag.py` reads the parsed DAG from `DagBag.dags` rather than requiring an initialized Airflow metadata database.
 
-### Test run (safe, offline)
-**Command:** `cd /home/hamza/Projects/financial-market-data-pipeline && pytest tests/ -v`  
-**Result:** **23 passed in 0.60s** (all tests passing)
-
-**End-to-end evidence:** None demonstrated. Database not proven populated, Airflow not proven running, no successful run logs.
+**End-to-end evidence:** `pipeline_runs id=4` (`success`, 8 symbols, 208 rows, 12.485 s), 2,216 bars through 2026-12-03, plus Airflow runs `id=5`/`id=6` (`success`) and real screenshots in `docs/screenshots/`.
 
 ---
 
@@ -252,8 +256,8 @@ Apache Airflow is a workflow orchestration platform for scheduling and monitorin
 | Priority | Finding | Affected file/function | Evidence | Impact | Recommended next action |
 |---|---|---|---|---|---|
 | **P0** | ~~Extraction failures masked as success~~ **FIXED** | `ingestion/extractor.py:77-120`, `pipeline.py:29-149` | Recent changes raise `ExtractionError` for all/partial failures; no-new-data handled as success | Was critical - now addressed | Verify with real scenarios; add logging of failure details |
-| **P0** | No runtime verification (DB/Airflow/API) | Entire pipeline | No populated DB, no Airflow running, no run logs/screenshots | Cannot prove end-to-end works | Do manual smoke test in controlled environment with test DB |
-| **P1** | Diagram/ERD exports missing | `docs/08_system_analysis_and_design.md:18,198` | Only Mermaid, no `.png/.svg/.drawio` outside venv | May be required for submission | Export diagrams to `docs/diagrams/` |
+| **P0** | ~~No runtime verification (DB/Airflow/API)~~ **RESOLVED 4 Dec 2026** | Entire pipeline | 2,216 bars through 2026-12-03; `pipeline_runs id=4` success 208 rows; Airflow runs `id=5`/`id=6` success; screenshots in `docs/screenshots/` | End-to-end verified | Keep the evidence in the final submission |
+| **P1** | Diagram exports predate the schedule/ERD corrections | `docs/diagrams/system-architecture.mmd`, `docs/diagrams/erd.mmd` | PNG/SVG exports exist (16 files) but were generated 5 Nov 2026; the sources now say `0 18 * * 1-5 America/New_York` and `start_time`/`end_time` | The two exported images are stale even though the sources are correct | Regenerate with `docs/diagrams/export.sh` where `mmdc` or Docker is available |
 | **P1** | External evidence missing (Phase 0) | Team/docs | No registration receipts, collaborator proof, submission proof, board, meetings | Phase 0 not provably complete | Document external evidence or obtain proofs |
 | **P1** | `quality_check_task()` requires DB | `transform/quality.py:13-56` | Will fail if DB unavailable | DAG will fail if DB down | Consider graceful handling or separate quality task behavior |
 | **P2** | Alpha Vantage listed but unused directly | `requirements.txt:10`, `ingestion/api_client.py` | Uses `requests` directly | Minor confusion | Document clearly or use library if desired |
@@ -304,12 +308,12 @@ Apache Airflow is a workflow orchestration platform for scheduling and monitorin
 | What if no new data? | Returns no-new-data, pipeline succeeds with `no_new_data: true`, no transform/load. (`extractor.py:77-104`, `pipeline.py:113-128`) | Show handling. |
 | How do you validate data quality? | HTTP/payload validation, schema checks, cleaner rules, quality checks in DB (duplicates/orphans/nulls). (`api_client.py`, `transform/quality.py`) | "What fails quality?" → Duplicates or orphan transformed rows raise. |
 | What if pipeline run fails? | Exception caught, `finish_pipeline_run()` marks status 'failed' with error message, re-raised. (`pipeline.py:129-144`) | Check schema allows 'failed'. |
-| How do you test? | pytest with mocks, 23 tests pass offline. No DB/API integration tests. | "Prove it works?" → Offline tests pass; end-to-end not verified. |
+| How do you test? | 147 pytest tests, including real PostgreSQL integration tests and Airflow DAG structure tests. Full suite: 147 passed, 0 failed, 0 skipped. | "Prove it works?" → Show `pipeline_runs id=4`, the 2,216-row DB, and the Airflow success screenshots. |
 | What's done vs remaining? | Core modules done, tests pass offline; need DB setup/run, Airflow run, diagram exports, external evidence. | Be honest. |
 | Next milestone? | Make it demonstrable - set up local DB, run schema, do test run, capture evidence. | Prioritize MVP. |
 
 ### D. Honest Status Update
-*"So far I've built the core ETL modules - ingestion with validation and retries, incremental extraction, cleaning and calculations, database loading with idempotency, SQL schema/views/analytics, Airflow DAG, and offline tests. All 23 tests pass. However, I haven't actually run the full pipeline against a live PostgreSQL database or Airflow yet, so I can't claim it's fully operational. The main things left are setting up the database, doing an end-to-end test run, exporting diagrams, and completing the documentation/submission requirements."*
+*"The pipeline is operational end-to-end. We loaded 2,216 bars for 8 symbols through 2026-12-03 into PostgreSQL, and the run that added the latest 208 bars is recorded as `pipeline_runs id=4`. The project Airflow 2.8.1 instance ran the five-task DAG successfully twice, and the real UI screenshots plus the live dashboard are in `docs/screenshots/`. The full test suite is 147 passed, 0 failed, 0 skipped. The main remaining deliverable is the FR16 Jupyter notebook report; the core ETL and orchestration are no longer unverified."*
 
 ### E. Team Responsibilities
 **From repo:** `docs/03_task_assignment_and_roles.md:7-105` defines roles (Ibrahim leader/Infra-Airflow, Ali ingestion/API, Bavly DB/SQL, Emmanuel QA/viz/docs). Emails marked TBD. RACI provided. If external collaboration evidence missing, treat as **planned assignments**; actual contributions not verifiable from git alone.
@@ -320,11 +324,11 @@ Apache Airflow is a workflow orchestration platform for scheduling and monitorin
 
 | # | Action | Why it matters | Files/Components | Evidence of completion |
 |---|---|---|---|---|
-| **1** | **Set up local PostgreSQL and apply schema** | Unblocks all DB-dependent functionality and quality checks. | `database/schema.sql`, `database/views.sql`, `config/settings.py`, `.env` | DB created, tables/views exist, `psql` shows schema. |
-| **2** | **Run offline test suite and document results** | Confirms code logic is sound. | `tests/` | `pytest tests/ -v` passes (already confirmed - 23 passed). |
-| **3** | **Do controlled end-to-end test run** | Proves pipeline actually works. Use test DB, safe symbols, or mocked DB carefully. | `pipeline.py`, all modules | Successful run log, rows in tables, `pipeline_runs` shows success. |
-| **4** | **Export diagrams and update docs** | Required for submission/presentation. | `docs/08_system_analysis_and_design.md` | PNG/SVG files in repo, docs reference them. |
-| **5** | **Document Phase 0 evidence** | Prove team setup externally. | `docs/` | Record registration, collaborators, submission, board, meetings. |
+| **1** | **Add the FR16 Jupyter notebooks** | The only major requirement still missing: data-quality report and market-analysis charts. | `notebooks/data_quality_report.ipynb`, `notebooks/market_analysis.ipynb` | Executed notebooks with stored outputs. |
+| **2** | **Refresh the architecture/ERD PNG/SVG exports** | Sources were corrected but the Nov 5 exports still show the old schedule and `run_date`. | `docs/diagrams/export.sh`, `docs/diagrams/exports/` | Regenerated files show `0 18 * * 1-5 America/New_York` and `start_time`/`end_time`. |
+| **3** | **Finalize the DEPI presentation/PDF/ZIP** | Submission packaging is still external to the repo. | `DEPI_Project_Walkthrough_Report.md`, slides | Final PDF/ZIP and rehearsal. |
+| **4** | **Document Phase 0 evidence** | Prove team setup externally. | `docs/` | Registration, collaborators, submission, board, meetings recorded. |
+| **5** | **Commit and tag the verified state** | Preserve the green tests and real screenshots as a reproducible baseline. | Git | Commit + tag. |
 
 ---
 
@@ -347,8 +351,8 @@ Apache Airflow is a workflow orchestration platform for scheduling and monitorin
 | **Quality** | `transform/quality.py:1-56` | `run_quality_checks:13` | DB quality checks |
 | **Pipeline** | `pipeline.py:1-149` | `extract_task:29`, `validate_task:54`, `transform_task:78`, `load_task:89`, `quality_check_task:98`, `run_pipeline:102` | Orchestration, no-new-data handling |
 | **DAG** | `dags/financial_pipeline_dag.py:1-48` | DAG definition with 5 tasks | |
-| **Tests** | `tests/*.py` | All tests pass (23/23) | Offline mocks |
+| **Tests** | `tests/*.py` | All tests pass (147/147) | Unit + real PostgreSQL integration + DAG structure tests |
 | **Docs** | `README.md`, `docs/*.md`, `Financial Pipeline — Project Plan.html` | Full documentation | |
 | **Git** | `.git/`, remote to `github.com/ibrahimhamzza/financial-market-data-pipeline.git` | Commits `05f3513`, `9873df8` | |
 
-**Assumptions/Unknowns:** DB state unknown, Airflow state unknown, external team actions unknown, diagram exports missing. All claims above are based on actual file contents and git state.
+**Assumptions/Unknowns:** DB and Airflow state are now verified locally (2,216 bars, two successful DAG runs). External team actions and Phase 0 evidence remain unknown; diagram exports are still missing. All claims above are based on actual file contents, the local database, and the Airflow instance.

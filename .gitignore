@@ -27,6 +27,7 @@ raw_data/*.csv
 raw_data/*.parquet
 
 # Airflow
+.airflow/
 airflow_home/logs/
 airflow_home/plugins/
 airflow.cfg

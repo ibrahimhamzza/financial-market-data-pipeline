@@ -471,6 +471,7 @@
     line("Volume", compact(r.volume));
     line("Daily return", pct(r.daily_return), null, signClass(r.daily_return));
     line("Volatility 20d", r.volatility_20d == null ? "–" : (r.volatility_20d * 100).toFixed(2) + "%");
+    line("Max drawdown", r.max_drawdown == null ? "–" : (r.max_drawdown * 100).toFixed(2) + "%", null, signClass(r.max_drawdown));
     tip.hidden = false;
     const w = tip.offsetWidth, h = tip.offsetHeight;
     tip.style.left = Math.min(window.innerWidth - w - 8, cx + 14) + "px";
@@ -478,7 +479,7 @@
   }
 
   function renderSeriesTable(rows) {
-    const cols = [["trade_date", "Date"], ["close_price", "Close"], ["ma_7", "MA 7"], ["ma_20", "MA 20"], ["ma_50", "MA 50"], ["volume", "Volume"], ["daily_return", "Return"], ["volatility_20d", "Vol 20d"]];
+    const cols = [["trade_date", "Date"], ["close_price", "Close"], ["ma_7", "MA 7"], ["ma_20", "MA 20"], ["ma_50", "MA 50"], ["volume", "Volume"], ["daily_return", "Return"], ["volatility_20d", "Vol 20d"], ["max_drawdown", "Max DD"]];
     const t = $("series-table");
     t.replaceChildren();
     const head = el("tr"); cols.forEach(([, label]) => head.append(el("th", null, label)));
@@ -490,7 +491,7 @@
         let v = r[k];
         if (k === "trade_date") v = v.slice(0, 10);
         else if (k === "volume") v = v == null ? "–" : nf0.format(v);
-        else if (k === "daily_return" || k === "volatility_20d") v = v == null ? "–" : (v * 100).toFixed(2) + "%";
+        else if (k === "daily_return" || k === "volatility_20d" || k === "max_drawdown") v = v == null ? "–" : (v * 100).toFixed(2) + "%";
         else v = v == null ? "–" : nf2.format(v);
         tr.append(el("td", null, v));
       });

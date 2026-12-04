@@ -27,7 +27,7 @@ This document covers DEPI section 3: stakeholders, user stories / use cases, fun
 | **Operator** | Starts/monitors the DAG (team member on demo day). |
 | **Analyst** | Reads PostgreSQL / notebooks; does not call the API by hand. |
 | **Developer** | Changes Python/SQL; runs pytest. |
-| **Scheduler** | Airflow scheduler (system actor) at 22:00 UTC weekdays. |
+| **Scheduler** | Airflow scheduler (system actor) at 18:00 America/New_York weekdays, after the 16:00 market close. |
 | **Market Data API** | External system (Alpha Vantage or yfinance). |
 | **PostgreSQL** | System of record. |
 
@@ -88,13 +88,13 @@ Developer opens the data-quality notebook against PostgreSQL and exports figures
 | FR4 | Retry transient failures (max 3, exponential backoff) | Must |
 | FR5 | Persist raw vendor JSON under `raw_data/` | Must |
 | FR6 | Persist raw structured rows in `raw_market_data` | Must |
-| FR7 | Clean: types, duplicate `(symbol, date)`, price forward-fill policy | Must |
+| FR7 | Clean: types, duplicate `(symbol, date)`, missing-price policy | Must |
 | FR8 | Compute daily return, SMA 7/20/50, volume ratio, cumulative return, 20d volatility | Must |
 | FR9 | Persist metrics in `transformed_market_data` | Must |
 | FR10 | Incremental extract using last loaded date per symbol | Must |
 | FR11 | Idempotent load (no duplicate business keys) | Must |
 | FR12 | Log each run in `pipeline_runs` | Must |
-| FR13 | Airflow DAG with five tasks and weekday 22:00 UTC schedule | Must |
+| FR13 | Airflow DAG with five tasks and weekday 18:00 America/New_York schedule | Must |
 | FR14 | ≥ 5 analytical SQL queries (windows + CTEs) and reusable views | Must |
 | FR15 | Unit tests for client, cleaner, calculator | Must |
 | FR16 | Data quality report + time-series charts | Must |
@@ -147,12 +147,12 @@ Verification methods used below: **Test** = automated pytest or equivalent repea
 - **FR6-AC2:** The stored columns `symbol`, `trade_date`, `open_price`, `high_price`, `low_price`, `close_price`, and `volume` match the staging values, and `loaded_at` is populated by the database default.
 - **FR6-AC3:** A second load of the same business keys does not insert a second raw row; this is enforced by the unique constraint and `ON CONFLICT DO NOTHING` (see FR11).
 
-#### FR7 — Clean: types, duplicate `(symbol, date)`, price forward-fill policy
+#### FR7 — Clean: types, duplicate `(symbol, date)`, missing-price policy
 
 - **FR7-AC1:** `clean_data()` renames supported source names (`Open`, `High`, `Low`, `Close`, `Volume`, `Date`, etc.) to canonical names, upper-cases and trims `symbol`, parses `trade_date` to a timezone-naive UTC datetime, numeric-casts prices and volume, and raises `ValueError` if a required column is missing.
 - **FR7-AC2:** Rows are sorted by `symbol` and `trade_date`; duplicate `(symbol, trade_date)` pairs collapse to one row, keeping the last occurrence.
-- **FR7-AC3:** Within each symbol, missing prices are forward-filled only from earlier rows. Rows that still have a null `close_price`, `symbol`, or `trade_date` are dropped. Null volume becomes 0, negative volume is clipped to 0, and volume is stored as an integer. Rows with `high_price < low_price` are dropped.
-- **FR7-AC4:** The transform stage applies `clean_data()` before metric calculation. The raw load path persists extractor-standardized staging rows without an additional cleaning call, so forward-fill and de-duplication affect transformed metrics rather than `raw_market_data`.
+- **FR7-AC3:** Rows with a null/invalid `open_price`, `high_price`, `low_price`, `close_price`, `symbol`, or `trade_date` are dropped; prices are **not** forward-filled. Null volume becomes 0, negative volume is clipped to 0, and volume is stored as an integer. Rows with `high_price < low_price` are dropped.
+- **FR7-AC4:** The transform stage applies `clean_data()` before metric calculation. The raw load path persists extractor-standardized staging rows without an additional cleaning call, so de-duplication and invalid-row dropping affect transformed metrics rather than `raw_market_data`.
 
 #### FR8 — Compute daily return, SMA 7/20/50, volume ratio, cumulative return, 20d volatility
 
@@ -168,7 +168,7 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 #### FR9 — Persist metrics in `transformed_market_data`
 
 - **FR9-AC1:** When the transform output is non-empty, every metric row produced for a staging key has exactly one row in `transformed_market_data` with the same `(symbol, trade_date)`.
-- **FR9-AC2:** The persisted columns `close_price`, `daily_return`, `ma_7`, `ma_20`, `ma_50`, `avg_volume_7d`, `volume_ratio`, `cumulative_return`, and `volatility_20d` match the FR8 definitions. `max_drawdown` is calculated in memory by `calculate_metrics()` but is not persisted because the table has no such column.
+- **FR9-AC2:** The persisted columns `close_price`, `daily_return`, `ma_7`, `ma_20`, `ma_50`, `avg_volume_7d`, `volume_ratio`, `cumulative_return`, `volatility_20d`, and `max_drawdown` match the FR8 definitions. `max_drawdown` is nullable for warm-up rows, added by idempotent migration 003, and refreshed by the same `ON CONFLICT DO UPDATE` upsert as every other metric.
 - **FR9-AC3:** Re-loading the same business keys updates the metric values with `ON CONFLICT DO UPDATE` and does not create duplicate keys.
 
 #### FR10 — Incremental extract using last loaded date per symbol
@@ -189,13 +189,13 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 - **FR12-AC1:** On the CLI path (`run_pipeline(record_run=True)`), one `pipeline_runs` row is inserted with `status='running'` before extraction, and the same row is updated to `success` or `failed` after the run.
 - **FR12-AC2:** For a successful non-empty CLI run, `duration_seconds` is the measured wall time, `rows_inserted` is the raw insert count returned by `load_task()`, and `symbols_processed` is the `COUNT(DISTINCT symbol)` returned by `run_quality_checks()` at the end of the run (not only symbols fetched that night).
 - **FR12-AC3:** A `NO_NEW_DATA` run is recorded as `success` with `symbols_processed=0` and `rows_inserted=0`. A failed run stores `status='failed'` and a non-empty `error_message` containing the exception text. If the initial audit insert fails, the pipeline logs a warning and continues without a run row.
-- **FR12-AC4 — Needs stakeholder decision:** The current Airflow DAG invokes the five task callables directly and does **not** write `pipeline_runs`; Airflow task state is separate. Decide whether “each run” in FR12 must include Airflow-triggered runs. If yes, the DAG must create and finish run-audit rows in addition to the CLI path; if no, FR12 is satisfied for CLI runs only and this limitation must be stated in the evaluation materials.
+- **FR12-AC4:** Airflow-triggered runs are also audited. `extract_task()` creates the `pipeline_runs` row and pushes its id/start time through XCom; `quality_check_task()` closes it as `success`, and the DAG's failure/retry callbacks close failed attempts. This was exercised on 4 Dec 2026 (Airflow runs `id=5` and `id=6` in `pipeline_runs`).
 
-#### FR13 — Airflow DAG with five tasks and weekday 22:00 UTC schedule
+#### FR13 — Airflow DAG with five tasks and weekday 18:00 America/New_York schedule
 
-- **FR13-AC1:** `dags/financial_pipeline_dag.py` defines a DAG with `dag_id="financial_pipeline_dag"`, `schedule="0 22 * * 1-5"`, `start_date=datetime(2026, 10, 26)`, `catchup=False`, and `max_active_runs=1`.
+- **FR13-AC1:** `dags/financial_pipeline_dag.py` defines a DAG with `dag_id="financial_pipeline_dag"`, `schedule="0 18 * * 1-5"` evaluated in `America/New_York`, `start_date=pendulum.datetime(2026, 10, 26, tz=America/New_York)`, `catchup=False`, and `max_active_runs=1`.
 - **FR13-AC2:** The DAG contains exactly five `PythonOperator` tasks with IDs `extract`, `validate`, `transform`, `load`, and `quality_check`, wired as `extract >> validate >> transform >> load >> quality_check`.
-- **FR13-AC3:** When Airflow is installed, the DAG imports without error and appears in the Airflow UI with the five tasks and the weekday schedule. Airflow owns task state; it does not update `pipeline_runs` (see FR12-AC4).
+- **FR13-AC3:** Verified on 4 Dec 2026: the DAG imported without error and appeared in a real Airflow 2.8.1 UI; both a scheduled run and a manual run completed `success`. Screenshots are in `docs/screenshots/airflow_*.png`.
 
 #### FR14 — ≥ 5 analytical SQL queries (windows + CTEs) and reusable views
 
@@ -207,7 +207,7 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 
 - **FR15-AC1:** `tests/test_api_client.py`, `tests/test_cleaner.py`, and `tests/test_calculator.py` exist and each contains at least one test of its module.
 - **FR15-AC2:** `pytest tests/ -v` exits with status 0 and reports no failures or errors. The suite does not require a live database or network access.
-- **FR15-AC3:** The tests cover, at minimum: HTTP/payload rejection and Alpha Vantage parsing; duplicate removal and price forward-fill; daily return and the full-window requirement for MA 7/20/50.
+- **FR15-AC3:** The tests cover, at minimum: HTTP/payload rejection and Alpha Vantage parsing; duplicate removal and invalid-price dropping; daily return and the full-window requirement for MA 7/20/50.
 
 #### FR16 — Data quality report + time-series charts
 
@@ -265,7 +265,7 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 - **NFR1-AC1:** The DAG's `default_args` set `retries=3`, `retry_delay=timedelta(minutes=5)`, and `depends_on_past=False`; these settings apply to all five tasks.
 - **NFR1-AC2:** A task that raises is retried at most three times. A final failure is visible as a failed task in the Airflow UI and in Airflow task logs.
 - **NFR1-AC3:** A CLI run that raises records `status='failed'` and the exception text in `pipeline_runs`; a `NO_NEW_DATA` run records `status='success'` with zero rows as specified in FR12.
-- **NFR1-AC4 — Needs stakeholder decision:** “Failed runs visible in UI **and** `pipeline_runs`” is not met by either execution path as a whole: Airflow shows UI/task state but does not write `pipeline_runs`, while the CLI writes `pipeline_runs` but has no Airflow UI state. Decide whether Airflow-triggered runs must also update `pipeline_runs` (see FR12-AC4), or whether this NFR is satisfied by UI state for Airflow runs and `pipeline_runs` for CLI runs.
+- **NFR1-AC4:** “Failed runs visible in UI **and** `pipeline_runs`” is met: Airflow shows task/run state, and Airflow-triggered executions create/close their own `pipeline_runs` row via XCom and the failure/retry callbacks. CLI runs continue to write `pipeline_runs` directly.
 
 #### NFR2 — Data integrity — Unique `(symbol, trade_date)`; transformed row implies raw row
 
@@ -310,7 +310,7 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 #### NFR8 — Usability — Operator uses Airflow UI + pgAdmin/psql + Jupyter; no custom web app required
 
 - **NFR8-AC1:** There is no custom web or mobile application in the repository; operator surfaces are the Airflow UI, `psql`/pgAdmin, and Jupyter.
-- **NFR8-AC2:** README explains how to start Airflow (`localhost:8080`), run `psql`/apply SQL, and run tests. The DAG can be triggered and monitored from the Airflow UI, and analysts can run the SQL in `database/analytics.sql`.
+- **NFR8-AC2:** README explains how to start Airflow (project instance on `localhost:8081`; the generic Docker instance uses 8080), run `psql`/apply SQL, and run tests. The DAG can be triggered and monitored from the Airflow UI, and analysts can run the SQL in `database/analytics.sql`.
 - **NFR8-AC3:** Jupyter notebooks for quality inspection and charting exist and open against `financial_db` (currently missing; see FR16).
 
 #### NFR9 — Portability — Linux/macOS/Windows documented; paths via config, not hardcoded user homes
@@ -371,13 +371,13 @@ Status definitions:
 | FR4 | Retry transient failures (max 3, exponential backoff) | §5.1 FR4-AC1–FR4-AC4 | Inspection (`ingestion/api_client.py:_retry_call`) + manual fake-call check | Implemented |
 | FR5 | Persist raw vendor JSON under `raw_data/` | §5.1 FR5-AC1–FR5-AC3 | Inspection (`save_raw_json`, `.gitignore`) + manual filesystem check | Implemented |
 | FR6 | Persist raw structured rows in `raw_market_data` | §5.1 FR6-AC1–FR6-AC3 | SQL query on `raw_market_data` + inspection (`database/loader.py`) | Implemented |
-| FR7 | Clean: types, duplicate `(symbol, date)`, price forward-fill policy | §5.1 FR7-AC1–FR7-AC4 | Test (`tests/test_cleaner.py`) + inspection (`transform/cleaner.py`) | Implemented |
+| FR7 | Clean: types, duplicate `(symbol, date)`, missing-price policy | §5.1 FR7-AC1–FR7-AC4 | Test (`tests/test_cleaner.py`) + inspection (`transform/cleaner.py`) | Implemented |
 | FR8 | Compute daily return, SMA 7/20/50, volume ratio, cumulative return, 20d volatility | §5.1 FR8-AC1–FR8-AC6 | Test (`tests/test_calculator.py`, `tests/test_staged_metrics.py`) + SQL query | Implemented |
 | FR9 | Persist metrics in `transformed_market_data` | §5.1 FR9-AC1–FR9-AC3 | SQL query on `transformed_market_data` + test (`tests/test_staged_metrics.py`) | Implemented |
 | FR10 | Incremental extract using last loaded date per symbol | §5.1 FR10-AC1–FR10-AC4 | SQL query (`MAX(trade_date)`) + inspection (`ingestion/incremental.py`) + manual log check | Implemented |
 | FR11 | Idempotent load (no duplicate business keys) | §5.1 FR11-AC1–FR11-AC3 | SQL duplicate-key query + inspection (`database/schema.sql`, `database/loader.py`) | Implemented |
-| FR12 | Log each run in `pipeline_runs` | §5.1 FR12-AC1–FR12-AC4 | Test (`tests/test_extraction_pipeline_failure.py`) + SQL query on `pipeline_runs` + inspection (`pipeline.py`) | Partially Implemented |
-| FR13 | Airflow DAG with five tasks and weekday 22:00 UTC schedule | §5.1 FR13-AC1–FR13-AC3 | Inspection (`dags/financial_pipeline_dag.py`) + manual Airflow UI check | Implemented |
+| FR12 | Log each run in `pipeline_runs` | §5.1 FR12-AC1–FR12-AC4 | Test (`tests/test_extraction_pipeline_failure.py`) + SQL query on `pipeline_runs` + real Airflow runs (id=5, id=6) | Implemented |
+| FR13 | Airflow DAG with five tasks and weekday 18:00 America/New_York schedule | §5.1 FR13-AC1–FR13-AC3 | Real Airflow 2.8.1 UI run + screenshots (`docs/screenshots/airflow_*.png`) | Implemented |
 | FR14 | ≥ 5 analytical SQL queries (windows + CTEs) and reusable views | §5.1 FR14-AC1–FR14-AC3 | Inspection (`database/analytics.sql`, `database/views.sql`) + SQL query execution | Implemented |
 | FR15 | Unit tests for client, cleaner, calculator | §5.1 FR15-AC1–FR15-AC3 | Test (`pytest tests/ -v`; 42 passed) | Implemented |
 | FR16 | Data quality report + time-series charts | §5.1 FR16-AC1–FR16-AC4 | Inspection (`notebooks/` is empty) + manual check after implementation | Not Implemented |
@@ -402,8 +402,8 @@ Each requirement appears in exactly one category below; the counts sum to 30.
 
 | Status | Count | Requirements |
 |--------|-------|--------------|
-| Implemented | 20 | FR1, FR2, FR3, FR4, FR5, FR6, FR7, FR8, FR9, FR10, FR11, FR13, FR14, FR15, FR18, NFR2, NFR5, NFR6, NFR7, NFR9 |
-| Partially Implemented | 6 | FR12, FR17, NFR1, NFR3, NFR8, NFR10 |
+| Implemented | 22 | FR1, FR2, FR3, FR4, FR5, FR6, FR7, FR8, FR9, FR10, FR11, FR12, FR13, FR14, FR15, FR18, NFR1, NFR2, NFR5, NFR6, NFR7, NFR9 |
+| Partially Implemented | 4 | FR17, NFR3, NFR8, NFR10 |
 | Not Implemented | 3 | FR16, FR19, FR20 |
 | Not Yet Verified | 1 | NFR4 |
 | **Total** | **30** | |
@@ -412,8 +412,7 @@ Each requirement appears in exactly one category below; the counts sum to 30.
 
 | Requirement | Gap / evidence |
 |-------------|----------------|
-| FR12, NFR1 | Airflow invokes task callables directly and does not write `pipeline_runs`; the audit table is written only by the CLI `run_pipeline()` path. A stakeholder decision is needed on whether Airflow runs must also be audited there. |
-| FR16 | `notebooks/` is empty; no data-quality notebook, time-series notebook, or exported chart exists. |
+| FR16 | `notebooks/` is empty; no data-quality notebook, time-series notebook, or exported chart exists. The bonus live dashboard provides live charts but does not replace the notebook deliverable. |
 | FR17 | `.env.example` is tracked and contains placeholders only; `.env` is gitignored and not committed. No real credentials are stored in the repository. |
 | FR19 | No `docker-compose.yml`/`Dockerfile` exists; optional item, decision needed on inclusion. |
 | FR20 | No MongoDB client, collection, or dependency is implemented; optional item, decision needed on scope and schema. |

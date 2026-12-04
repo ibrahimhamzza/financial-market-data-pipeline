@@ -323,9 +323,12 @@ def test_queries_read_what_the_pipeline_loaded(pg):
     series = queries.symbol_series("aaa", days=3650, engine=pg)
     assert len(series) == 70 and series[0]["volume"] is not None  # raw columns joined in
     assert series[-1]["ma_50"] is not None and series[0]["ma_50"] is None  # NULL, not NaN
+    assert series[-1]["max_drawdown"] is not None  # persisted metric is exposed
     json.dumps(series)
 
-    assert [r["symbol"] for r in queries.latest_prices(engine=pg)] == ["AAA", "BBB"]
+    latest = queries.latest_prices(engine=pg)
+    assert [r["symbol"] for r in latest] == ["AAA", "BBB"]
+    assert all(r["max_drawdown"] is not None for r in latest)
     assert len(queries.latest_movers(engine=pg)) == 2
     assert queries.recent_runs(5, engine=pg)[0]["rows_inserted"] == 140
     assert {r["symbol"] for r in queries.freshness(engine=pg)} == {"AAA", "BBB"}

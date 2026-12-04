@@ -245,6 +245,31 @@ WHERE trade_date = (SELECT MAX(trade_date) FROM transformed_market_data)
 ORDER BY risk_rank;
 
 
+-- ---------------------------------------------------------------------
+-- Q10. Worst drawdown observed in each symbol's loaded history
+-- Business meaning: risk screen — how far below its prior peak has each stock
+-- fallen at its worst point, and how does that compare with the latest close?
+-- Uses: persisted max_drawdown metric + DISTINCT ON (latest row per symbol)
+-- ---------------------------------------------------------------------
+WITH latest AS (
+    SELECT DISTINCT ON (symbol)
+        symbol,
+        trade_date,
+        close_price,
+        max_drawdown
+    FROM transformed_market_data
+    ORDER BY symbol, trade_date DESC
+)
+SELECT
+    symbol,
+    trade_date AS latest_trade_date,
+    close_price,
+    ROUND(max_drawdown * 100, 2) AS max_drawdown_pct,
+    RANK() OVER (ORDER BY max_drawdown ASC NULLS LAST) AS drawdown_rank
+FROM latest
+ORDER BY drawdown_rank, symbol;
+
+
 -- =====================================================================
 -- VIEWS AND INDEXES live in their own files (single source of truth):
 --   database/views.sql   v_latest_prices, v_top_gainers, v_volume_spikes,

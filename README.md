@@ -45,15 +45,28 @@ financial-market-data-pipeline/
 ├── dags/                        # Apache Airflow DAG definition
 │   └── financial_pipeline_dag.py
 │
-├── tests/                       # Unit tests (pytest)
+├── live/                        # Bonus read-only live dashboard (stdlib HTTP + SSE)
+│   ├── server.py
+│   ├── queries.py
+│   └── static/                  # dashboard.html, dashboard.js, dashboard.css
+│
+├── scripts/                     # Operational helpers
+│   └── airflow_task_tests.sh
+│
+├── tests/                       # pytest suite (unit + PostgreSQL + DAG structure)
 │   ├── __init__.py
 │   ├── test_api_client.py
+│   ├── test_airflow_dag.py
+│   ├── test_calculator.py
 │   ├── test_cleaner.py
-│   └── test_calculator.py
-│
-├── notebooks/                   # Jupyter notebooks (analysis & reporting)
-│   ├── data_quality_report.ipynb
-│   └── market_analysis.ipynb
+│   ├── test_config_validation.py
+│   ├── test_db_hardening.py
+│   ├── test_extraction_pipeline_failure.py
+│   ├── test_extractor_calendar.py
+│   ├── test_incremental.py
+│   ├── test_live_app.py
+│   ├── test_market_calendar.py
+│   └── test_staged_metrics.py
 │
 ├── utils/                       # Shared utilities
 │   ├── __init__.py
@@ -76,12 +89,15 @@ financial-market-data-pipeline/
 │   ├── 06_literature_review.md
 │   ├── 07_requirements_gathering.md
 │   ├── 08_system_analysis_and_design.md
-│   └── 09_api_research.md
+│   ├── 09_api_research.md
+│   ├── 10_live_dashboard.md
+│   ├── 11_concept_vs_code_gaps.md
+│   ├── diagrams/               # Mermaid sources for the architecture and ERD
+│   └── screenshots/            # Real Airflow and live-dashboard captures
 │
 ├── .env.example                 # Template for environment variables (safe to commit)
 ├── .gitignore
 ├── requirements.txt
-├── docker-compose.yml           # Optional: containerized setup
 └── README.md
 ```
 
@@ -183,8 +199,8 @@ python -m database.init_db
 > commands as written.
 
 ```bash
-export AIRFLOW_HOME=$(pwd)/airflow_home
-export AIRFLOW__CORE__DAGS_FOLDER=$(pwd)/dags     # without this Airflow looks in airflow_home/dags and finds NO dag
+export AIRFLOW_HOME=$(pwd)/.airflow               # isolated, gitignored metadata
+export AIRFLOW__CORE__DAGS_FOLDER=$(pwd)/dags     # without this Airflow looks in .airflow/dags and finds NO dag
 export AIRFLOW__CORE__LOAD_EXAMPLES=False
 airflow db init
 airflow users create \
@@ -197,9 +213,10 @@ python -m database.init_db
 ### 7. Start Airflow
 Use the SAME `export` lines in each terminal (or put them in your shell profile).
 ```bash
-airflow webserver --port 8080      # terminal 1
+airflow webserver --port 8081      # terminal 1
 airflow scheduler                  # terminal 2
-# Open http://localhost:8080 — login: admin / admin
+# Open http://localhost:8081 — login: admin / admin
+# (8080 is used by the separate generic Docker Airflow instance.)
 ```
 
 ---
@@ -255,6 +272,7 @@ SYMBOLS = ["AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "NVDA", "JPM"]
 | volume_ratio | NUMERIC(10,4) | Today's volume / 7d avg |
 | cumulative_return | NUMERIC(10,6) | Total return from first date |
 | volatility_20d | NUMERIC(10,6) | 20-day rolling std of returns |
+| max_drawdown | NUMERIC(10,6) | Worst drawdown from a prior peak, up to each date |
 
 ### `pipeline_runs`
 | Column | Type | Description |
@@ -279,6 +297,7 @@ SYMBOLS = ["AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "NVDA", "JPM"]
 | 20-day SMA | Mean of last 20 closes | `df['close'].rolling(20).mean()` |
 | 50-day SMA | Mean of last 50 closes | `df['close'].rolling(50).mean()` |
 | 20-day Volatility | Std dev of daily returns (20d) | `df['daily_return'].rolling(20).std()` |
+| Max Drawdown | Worst decline from the running peak | `wealth = (1 + daily_return.fillna(0)).cumprod(); (wealth / wealth.cummax() - 1).cummin()` |
 | Volume Ratio | Volume / 7-day avg volume | `df['volume'] / df['volume'].rolling(7).mean()` |
 
 ---
@@ -345,9 +364,16 @@ Planning, literature review, and requirements are in [`docs/`](./docs/README.md)
 
 ## 📷 Screenshots
 
-> *(Add Airflow DAG run screenshot here after Week 9)*
-> *(Add pgAdmin table data screenshot here)*
-> *(Add visualization charts here)*
+Real captures from the project Airflow 2.8.1 instance (port 8081) and the live dashboard against
+`financial_db` on 4 Dec 2026.
+
+![Airflow DAG list](./docs/screenshots/airflow_dag_list.png)
+
+| Airflow | |
+|---|---|
+| [DAG list](./docs/screenshots/airflow_dag_list.png) | [Grid with a successful run](./docs/screenshots/airflow_grid.png) |
+| [Graph — all five tasks successful](./docs/screenshots/airflow_graph.png) | [DAG runs — both runs successful](./docs/screenshots/airflow_run_success.png) |
+| [Task log](./docs/screenshots/airflow_task_logs.png) | [Live dashboard](./docs/screenshots/live_dashboard.png) |
 
 ---
 
@@ -406,7 +432,7 @@ Real run (what the screenshots show): `airflow dags unpause financial_pipeline_d
    * **A (Windows 11):** add `[wsl2]` / `networkingMode=mirrored` to `C:\Users\<you>\.wslconfig`, run `wsl --shutdown`, reopen Ubuntu. `DB_HOST=localhost` then reaches your Windows PostgreSQL.
    * **B (any Windows):** install PostgreSQL inside WSL: `sudo apt install -y postgresql`, `sudo service postgresql start`,
      `sudo -u postgres psql -c "ALTER USER postgres PASSWORD '<pw>';" -c "CREATE DATABASE financial_db;"`. This is a separate database; the first run reloads the history.
-7. Continue with steps 6-7 above. Browse to `http://localhost:8080` from Windows.
+7. Continue with steps 6-7 above. Browse to `http://localhost:8081` from Windows.
 
 ---
 

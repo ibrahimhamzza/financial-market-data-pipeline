@@ -343,11 +343,11 @@ JSON files appear under `raw_data/`. Do not commit them.
 
 ### 8.2 Remaining gaps
 
-- **No live API evidence in the repository.** There is no stored request/response log or measured quota usage for either provider.
+- **Live calls are no longer unverified.** On 4 Dec 2026 Alpha Vantage returned AAPL data through 2026-12-03 and yfinance returned a 26-session window; the resulting vendor JSON is in `raw_data/`, and the pipeline run is audited in `pipeline_runs`. A full HTTP request/response log and measured quota usage are still not stored.
 - **Alpha Vantage error envelopes are not formally specified** in the public docs reviewed. The implementation checks `"Error Message"`, `"Note"`, and `"Information"` generically.
 - **yfinance quota, throttling, and maximum history are not guaranteed** by the sources reviewed. Treat them as unverified.
 - **No production/commercial licensing review** has been done. The notes above are engineering summaries, not legal advice.
 - **No quota guard or `Retry-After` handling** exists in the code. A free-tier Alpha Vantage key can be exhausted by retries or manual runs.
 - **`alpha-vantage` package is listed but unused.** Alpha Vantage calls use `requests` directly; removing the unused dependency is an implementation decision, not part of this documentation task.
 - **`ALPHA_VANTAGE_OUTPUT_SIZE` is not validated** in `config/settings.py`. A free key cannot use `full` according to the current provider documentation.
-- **Database/Airflow runtime is not verified** in this repository. The technology-stack rationale in `docs/08_system_analysis_and_design.md` distinguishes code-complete components from verified runtime.
+- **Database/Airflow runtime was verified on 4 Dec 2026**: `financial_db` reached 2,216 bars through 2026-12-03, and the project Airflow 2.8.1 instance completed `financial_pipeline_dag` successfully. See `docs/screenshots/airflow_*.png` and `docs/11_concept_vs_code_gaps.md` §C.
