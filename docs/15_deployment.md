@@ -21,11 +21,11 @@ only to render Mermaid diagrams during documentation builds.
 │           financial_pipeline_dag  (0 18 * * 1-5 America/New_York)  │
 │                      │                                             │
 │                      ▼                                             │
-│           pipeline.py task callables                              │
+│           pipeline.py task callables                               │
 │             extract → validate → transform → load → quality_check  │
 │                      │                                             │
 │                      ▼                                             │
-│           PostgreSQL 14.24 :5432  ── financial_db                   │
+│           PostgreSQL 14.24 :5432  ── financial_db                  │
 │                      │                                             │
 │         ┌────────────┼─────────────┬──────────────┐                │
 │         ▼            ▼             ▼              ▼                │
@@ -249,6 +249,9 @@ The public demo is a static, interactive snapshot. GitHub Pages serves only HTML
 and JSON; it does not run Flask, a database connection or Server-Sent Events.
 
 **Verified public URL:** <https://ibrahimhamzza.github.io/financial-market-data-pipeline/>
+
+**Demo video:** <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1>
+— 1920×1080, 2:44, with narration; published as the `demo-v1` prerelease (not the final project tag).
 
 Generate the snapshot from the same read-only queries as the local dashboard:
 
