@@ -28,11 +28,19 @@
 - Runs: #2 backfill 2,008 rows (15.40 s); #4 incremental 208 rows (12.49 s); #3/#5/#6 idempotent re-runs inserted 0.
 - Team names, student IDs and roles match `docs/03_task_assignment_and_roles.md`.
 
-## Open items before submission
+## S4 delivery status
 
-1. **Public live URL is not deployed.** `https://ibrahimhamzza.github.io/financial-market-data-pipeline/` returns HTTP 404. The deck shows it on slides 1, 7 and 10 with an explicit verification note. Deploy the app (Flask + SSE needs a Python host, not GitHub Pages) and update/remove the caveat, or remove the URL.
-2. **Demo video URL is not in the deck.** `README.md` reserves an S5 slot for it; add it to slide 10 if the submission requires a video link.
-3. **PostgreSQL version.** The deck states the verified runtime, PostgreSQL 14.24, not the requested 16. If the host is upgraded to 16, update slide 6 and the slide notes.
+- **Public dashboard:** <https://ibrahimhamzza.github.io/financial-market-data-pipeline/> — verified
+  HTTP 200 in Chrome on 4 December 2026. It is a static interactive snapshot on GitHub Pages, not
+  an SSE server; the page says **Snapshot**.
+- **Full SSE app:** `python -m live.server` → <http://127.0.0.1:8050>. It stays local and is
+  documented in the README and `docs/15_deployment.md`; the public page does not claim SSE.
+- **Demo video:** <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1>
+  — 1080p narration, published as the `demo-v1` prerelease.
+- **Deck links:** the verified public URL is on slides 1, 7 and 10; the video link is on slide 10.
+  Slides 1 and 7 say “interactive snapshot”, and the dashboard captures are from the public page.
+- **PostgreSQL version:** the verified runtime is 14.24 and slide 6 says 14.24. No PostgreSQL
+  upgrade was requested or performed.
 
 ## Archive
 

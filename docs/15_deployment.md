@@ -1,7 +1,7 @@
 # Deployment Guide
 
 **Deployment model:** Python batch application + PostgreSQL + Apache Airflow on a Linux host.  
-**Verified on:** Ubuntu/Linux, Python 3.10, PostgreSQL 15, Airflow 2.8.1 (4 December 2026).
+**Verified on:** Ubuntu/Linux, Python 3.10, PostgreSQL 14.24, Airflow 2.8.1 (4 December 2026).
 
 The repository does not require a container platform: the pipeline runs from the project virtual
 environment, Airflow supplies scheduling, and PostgreSQL is the system of record. Docker is used
@@ -25,7 +25,7 @@ only to render Mermaid diagrams during documentation builds.
 │             extract → validate → transform → load → quality_check  │
 │                      │                                             │
 │                      ▼                                             │
-│           PostgreSQL 15 :5432  ── financial_db                     │
+│           PostgreSQL 14.24 :5432  ── financial_db                   │
 │                      │                                             │
 │         ┌────────────┼─────────────┬──────────────┐                │
 │         ▼            ▼             ▼              ▼                │
@@ -45,7 +45,7 @@ The dashboard and notebook are read-only consumers; only `load_task` writes mark
 |---|---|---|
 | OS | Linux (Ubuntu 22.04+) or macOS | Windows through WSL2 |
 | Python | 3.10 | Airflow 2.8.1 supports 3.8–3.11 |
-| PostgreSQL | 15 | Local or managed instance |
+| PostgreSQL | 14.24 (verified) | Local or managed instance |
 | RAM | 4 GB free | Airflow + pandas + PostgreSQL |
 | Disk | 2 GB + data | The current dataset is ~2 MB in PostgreSQL |
 | Network | Outbound HTTPS | Alpha Vantage or yfinance |
@@ -243,6 +243,62 @@ ssh -L 8050:127.0.0.1:8050 pipeline@server
 The dashboard is read-only and has no built-in authentication. Do not expose port 8050 directly to
 the public internet.
 
+### 7.1 Public static snapshot (GitHub Pages)
+
+The public demo is a static, interactive snapshot. GitHub Pages serves only HTML, CSS, JavaScript
+and JSON; it does not run Flask, a database connection or Server-Sent Events.
+
+**Verified public URL:** <https://ibrahimhamzza.github.io/financial-market-data-pipeline/>
+
+Generate the snapshot from the same read-only queries as the local dashboard:
+
+```bash
+python -m live.export_static
+```
+
+This writes:
+
+```text
+docs/app/index.html
+docs/app/dashboard.css
+docs/app/dashboard.js
+docs/app/static-mode.js
+docs/app/data/overview.json
+docs/app/data/version.json
+docs/app/data/series/<SYMBOL>.json   # 8 symbols, 3650 calendar days
+```
+
+`live/export_static.py` calls `LiveDashboard.overview()` and
+`live.queries.symbol_series(symbol, 3650)` for every configured symbol. `static-mode.js` maps
+`/api/overview`, `/api/version` and `/api/series` onto the exported JSON, filters each series to
+the requested last N days, and removes `window.EventSource` so the dashboard uses its no-op
+version poll instead of opening an SSE stream.
+
+Publish the folder as its own branch and point Pages at it:
+
+```bash
+git push origin $(git subtree split --prefix docs/app):refs/heads/gh-pages
+
+gh api --method POST repos/ibrahimhamzza/financial-market-data-pipeline/pages \
+  -f 'source[branch]=gh-pages' -f 'source[path]=/'
+```
+
+If the Pages resource already exists, use `--method PUT`; a `409` response means it is already
+configured. The equivalent UI path is **Settings → Pages → Source: Deploy from a branch →
+Branch: `gh-pages` → Folder: `/ (root)`**.
+
+Verify the published page in a browser, not only with `curl`:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' https://ibrahimhamzza.github.io/financial-market-data-pipeline/
+# 200
+```
+
+Open the URL, switch between at least two symbols and the 1M/6M/All ranges, and confirm the KPI
+tiles, charts, quality panel and run panel render without console errors. The page must show
+**Snapshot**, not **Live**; the subtitle is “Public interactive snapshot generated from PostgreSQL
+on 4 Dec 2026”.
+
 ---
 
 ## 8. Post-deployment verification
@@ -256,6 +312,8 @@ the public internet.
 | DAG run | Airflow UI → Grid | Five green tasks |
 | Audit | `SELECT * FROM pipeline_runs ORDER BY id DESC LIMIT 1;` | `success`, sane duration |
 | Dashboard | `curl -fsS http://127.0.0.1:8050/healthz` | HTTP 200 |
+| Public snapshot | `curl -s -o /dev/null -w '%{http_code}' https://ibrahimhamzza.github.io/financial-market-data-pipeline/` | HTTP 200 |
+| Public interactions | Browser: AAPL/TSLA, 1M/6M/All | Charts and tables update, no console errors |
 | Tests | `python -m pytest -q` | 147 passed |
 | Evidence | `python scripts/build_quality_report.py` | Markdown, PDF, seven charts |
 
@@ -338,3 +396,6 @@ The deployment is accepted when all of the following are true:
 5. `python -m pytest -q` reports 147 passed.
 6. `python scripts/build_quality_report.py` regenerates the report and PDF from that database.
 7. The dashboard `/healthz` returns 200 and the page renders.
+8. The public GitHub Pages snapshot returns 200, shows **Snapshot**, and remains interactive for
+   symbols, ranges, quality and run history.
+9. `python -m live.export_static` reproduces `docs/app/` from the verified database.

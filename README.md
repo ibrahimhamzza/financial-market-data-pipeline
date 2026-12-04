@@ -47,6 +47,31 @@ Evidence: [Data Quality Report](docs/Data_Quality_Report.md) ·
 
 ---
 
+## 🌐 Public demo
+
+| Link | URL |
+|---|---|
+| **Interactive snapshot (public)** | **https://ibrahimhamzza.github.io/financial-market-data-pipeline/** |
+| **Demo video (2–4 min)** | **[DEPI demo video](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1)** |
+| **Full live SSE app (localhost)** | `python -m live.server` → <http://127.0.0.1:8050> |
+
+The public page is a static, interactive snapshot generated from PostgreSQL on 4 December 2026.
+GitHub Pages serves HTML/CSS/JS/JSON, so the public app needs no Python host, database or SSE
+connection. Symbol buttons, the 1M/3M/6M/1Y/All ranges, KPI tiles, SVG price/volume/return charts,
+the quality panel and the run audit all work in the browser. The full SSE dashboard remains the
+local operator view and is documented below; the public page does not claim live streaming.
+
+Regenerate and publish the snapshot after a new pipeline load:
+
+```bash
+python -m live.export_static
+git push origin $(git subtree split --prefix docs/app):refs/heads/gh-pages
+```
+
+Deployment method and verification: [`docs/15_deployment.md`](docs/15_deployment.md).
+
+---
+
 ## 🏗️ Architecture
 
 ![System architecture](docs/diagrams/exports/system-architecture.png)
@@ -88,12 +113,14 @@ financial-market-data-pipeline/
 ├── dags/                      # Airflow DAG (5 tasks, 18:00 America/New_York)
 ├── database/                  # Schema, migrations, views, loader, analytics.sql
 ├── docs/                      # DEPI documentation, quality report, SQL results
+│   ├── app/                   # Public GitHub Pages snapshot (HTML/CSS/JS/JSON)
 │   ├── charts/quality/        # Report charts (PNG)
 │   ├── diagrams/              # Mermaid sources + SVG/PNG exports
 │   ├── results/sql/           # Full analytical query result sets (CSV)
-│   └── screenshots/           # Real Airflow and dashboard captures
+│   └── screenshots/           # Real Airflow, dashboard and public-page captures
+├── demo/                      # Demo script and 1080p video builder
 ├── ingestion/                 # API client, extractor, incremental watermark, XNYS gate
-├── live/                      # Read-only live dashboard (stdlib HTTP + SSE)
+├── live/                      # Local SSE dashboard + static snapshot exporter
 ├── notebooks/                 # Executed data-quality notebook
 ├── scripts/                   # Evidence builders and Airflow task checks
 ├── tests/                     # Unit, PostgreSQL integration, DAG, and live-app tests
@@ -112,7 +139,7 @@ financial-market-data-pipeline/
 ### Prerequisites
 
 - Python **3.10**
-- PostgreSQL **15** running locally
+- PostgreSQL **14.24** (verified on the demo host)
 - Apache Airflow **2.8.1** (only for the scheduled path; the pipeline also runs from the CLI)
 - Linux/macOS, or Windows through WSL2
 
@@ -161,13 +188,15 @@ python pipeline.py
 The CLI path extracts, validates, transforms, loads, runs quality checks, and writes one
 `pipeline_runs` row. A run with no new sessions is recorded as `success` with zero rows.
 
-### 5. Start the live dashboard
+### 5. Start the local live dashboard
 
 ```bash
 python -m live.server             # http://127.0.0.1:8050
 ```
 
 Read-only; updates through Server-Sent Events whenever a run starts, finishes, or loads bars.
+The public GitHub Pages page is the static interactive snapshot described in
+[Public demo](#-public-demo).
 
 ### 6. Open the executed notebook
 
@@ -313,11 +342,17 @@ transaction** and only executes `SELECT` statements.
 |---|---|
 | ![Dashboard](docs/screenshots/live_dashboard.png) | ![Mobile](docs/screenshots/live_dashboard_mobile.png) |
 
-### S4 / S5 delivery links
+| Public snapshot (GitHub Pages) | Local SSE app |
+|---|---|
+| ![Public snapshot](docs/screenshots/public_dashboard_live.png) | ![Local dashboard](docs/screenshots/live_dashboard.png) |
 
-<!-- S4/S5: insert the public live-demo URL and the recorded demo-video URL before submission. -->
-- **S4 live demo URL:** _S4 submission slot — public URL to be inserted here._
-- **S5 demo video URL:** _S5 submission slot — public video URL to be inserted here._
+### Public demo and video
+
+- **Public dashboard:** <https://ibrahimhamzza.github.io/financial-market-data-pipeline/>
+- **Demo video:** <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1>
+- **Deployment method:** GitHub Pages static interactive snapshot (`gh-pages` branch, `/` path);
+  the full SSE app stays on `localhost:8050` and is documented in
+  [`docs/10_live_dashboard.md`](docs/10_live_dashboard.md).
 
 ---
 
@@ -366,7 +401,7 @@ incremental watermarks, database constraints, Airflow DAG structure, and the liv
 | Language | Python 3.10 |
 | Data processing | pandas 2.1.4, NumPy 1.26.2 |
 | Financial APIs | Alpha Vantage REST (`requests`), yfinance |
-| Database | PostgreSQL 15, SQLAlchemy 1.4.52, psycopg2 |
+| Database | PostgreSQL 14.24, SQLAlchemy 1.4.52, psycopg2 |
 | Orchestration | Apache Airflow 2.8.1 |
 | Calendar | exchange_calendars 4.10.1 (XNYS) |
 | Visualization | Matplotlib 3.8.2, Jupyter, browser-native SVG |

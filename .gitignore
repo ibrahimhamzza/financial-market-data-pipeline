@@ -51,3 +51,9 @@ Financial Pipeline — Project Plan.html
 
 # Internal delivery materials (ministry PDFs, plan HTML — not part of the repo)
 What we should deliver in this project/
+
+# Demo build intermediates (the MP4 is published as a GitHub release asset)
+demo/audio/
+demo/frames/
+demo/build/
+demo/financial_pipeline_demo.mp4
