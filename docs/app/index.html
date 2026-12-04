@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Financial Market Data Pipeline · Snapshot</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+<div class="viz-root">
+  <header class="top">
+    <div class="brand">
+      <h1>Financial Market Data Pipeline</h1>
+      <p class="sub">Public interactive snapshot generated from PostgreSQL on 4 Dec 2026</p>
+    </div>
+    <div class="live" id="live" data-state="snapshot" role="status" aria-live="polite">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="live-label" id="live-label">Snapshot</span>
+      <span class="live-meta" id="live-meta">4 Dec 2026</span>
+    </div>
+  </header>
+
+  <div class="banner" id="banner" hidden></div>
+
+  <section class="tiles" aria-label="Pipeline summary">
+    <div class="tile"><div class="tile-label">Symbols loaded</div><div class="tile-value" id="t-symbols">–</div><div class="tile-foot" id="t-symbols-foot"></div></div>
+    <div class="tile"><div class="tile-label">Bars in warehouse</div><div class="tile-value" id="t-rows">–</div><div class="tile-foot">transformed_market_data</div></div>
+    <div class="tile"><div class="tile-label">Latest session</div><div class="tile-value" id="t-session">–</div><div class="tile-foot" id="t-session-foot"></div></div>
+    <div class="tile"><div class="tile-label">Last pipeline run</div><div class="tile-value" id="t-run">–</div><div class="tile-foot" id="t-run-foot"></div></div>
+    <div class="tile"><div class="tile-label">Data quality</div><div class="tile-value" id="t-quality">–</div><div class="tile-foot" id="t-quality-foot"></div></div>
+  </section>
+
+  <div class="filters" role="toolbar" aria-label="Chart filters">
+    <div class="seg" id="symbols" role="tablist" aria-label="Symbol"></div>
+    <div class="seg" id="ranges" role="group" aria-label="Date range">
+      <button data-days="30">1M</button>
+      <button data-days="90">3M</button>
+      <button data-days="180" aria-pressed="true">6M</button>
+      <button data-days="365">1Y</button>
+      <button data-days="3650">All</button>
+    </div>
+  </div>
+
+  <main class="grid">
+   <div class="col-main">
+    <section class="card wide" aria-labelledby="price-title">
+      <div class="card-head">
+        <h2 id="price-title">Close &amp; moving averages</h2>
+        <div class="legend" id="price-legend"></div>
+      </div>
+      <div class="chart" id="price-chart" style="height:300px"></div>
+      <h3 class="chart-sub">Volume</h3>
+      <div class="chart" id="volume-chart" style="height:110px"></div>
+      <h3 class="chart-sub">Daily return</h3>
+      <div class="chart" id="return-chart" style="height:120px"></div>
+      <details class="table-view">
+        <summary>Table view</summary>
+        <div class="table-scroll"><table id="series-table"></table></div>
+      </details>
+    </section>
+
+    <div class="pair">
+    <section class="card" aria-labelledby="spikes-title">
+      <h2 id="spikes-title">Volume spikes</h2>
+      <p class="card-note">v_volume_spikes · volume ≥ 1.5× 7-day average</p>
+      <table class="list" id="spikes"></table>
+    </section>
+
+    <section class="card" aria-labelledby="quality-title">
+      <h2 id="quality-title">Quality checks</h2>
+      <p class="card-note">transform/quality.py · same checks as the DAG</p>
+      <table class="list" id="quality"></table>
+    </section>
+    </div>
+   </div>
+   <div class="col-side">
+    <section class="card" aria-labelledby="movers-title">
+      <h2 id="movers-title">Latest session movers</h2>
+      <p class="card-note" id="movers-note">v_top_gainers</p>
+      <table class="list" id="movers"></table>
+    </section>
+
+    <section class="card" aria-labelledby="runs-title">
+      <h2 id="runs-title">Pipeline runs</h2>
+      <p class="card-note">pipeline_runs audit log</p>
+      <table class="list" id="runs"></table>
+    </section>
+
+    <section class="card" aria-labelledby="fresh-title">
+      <h2 id="fresh-title">Data freshness</h2>
+      <p class="card-note">v_data_freshness · days behind today</p>
+      <table class="list" id="freshness"></table>
+    </section>
+
+   </div>
+  </main>
+
+  <footer class="foot">
+    Public interactive snapshot generated from PostgreSQL on 4 Dec 2026. The batch pipeline (Airflow / <code>python pipeline.py</code>) is the only writer; the full SSE app runs on localhost.
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  <div class="tooltip" id="tooltip" hidden></div>
+</div>
+<script src="static-mode.js"></script>
+<script src="dashboard.js"></script>
+</body>
+</html>

@@ -71,6 +71,7 @@ code { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size
 }
 .live .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--text-secondary); }
 .live[data-state="live"] .dot { background: var(--good); animation: pulse 2.4s ease-out infinite; }
+.live[data-state="snapshot"] .dot { background: var(--series-1); }
 .live[data-state="down"] .dot { background: var(--critical); }
 .live[data-state="connecting"] .dot { background: var(--warning); }
 .live-label { font-weight: 600; }
