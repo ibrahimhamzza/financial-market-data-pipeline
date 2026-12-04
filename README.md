@@ -1,460 +1,382 @@
 # 📈 Financial Market Data Pipeline
 
-> **DEPI Graduation Project — Data Engineering Track**
-> An automated, end-to-end pipeline that collects historical and live stock market data from a financial REST API, validates and transforms it, stores it in PostgreSQL, and schedules everything with Apache Airflow.
+**DEPI Graduation Project — Data Engineering Track**
+
+An end-to-end batch ETL pipeline that extracts daily US equity OHLCV data from a financial
+REST API, validates and cleans it, computes financial metrics, loads it into PostgreSQL, and
+orchestrates the whole flow with Apache Airflow. The repository also ships a read-only live
+dashboard, executed Jupyter evidence, analytical SQL, and a data-quality report generated from
+the real database.
 
 ---
 
 ## 👥 Team
 
-| Member | Name | Role
-|--------|------|------
-| A (Leader) | Ibrahim Sayed Muhammed | Infrastructure & Airflow Engineer
-| B | Ali Khaled Fawzy Mansour | API & Data Ingestion Engineer
-| C | Bavly Osam Geedy Arean | Database & SQL Analytics Engineer
-| D | Emmanuel George Samy Riad | QA, Visualization & Documentation
+| Member | Name | Student ID | Role |
+|---|---|---|---|
+| A (Leader) | Ibrahim Sayed Muhammed | 21118171 | Infrastructure & Airflow Engineer |
+| B | Ali Khaled Fawzy Mansour | 21060005 | API & Data Ingestion Engineer |
+| C | Bavly Osam Geedy Arean | 21076897 | Database & SQL Analytics Engineer |
+| D | Emmanuel George Samy Riad | 21171868 | QA, Visualization & Documentation |
 
 ---
 
-## 🗂️ Project Structure
+## ✅ Verified snapshot (4 December 2026)
 
-```
-financial-market-data-pipeline/
-│
-├── ingestion/                   # Data extraction from API
-│   ├── __init__.py
-│   ├── api_client.py            # HTTP requests, validation, retry logic
-│   ├── extractor.py             # Loops over stock symbols, calls api_client
-│   └── incremental.py          # Tracks last loaded date per symbol
-│
-├── transform/                   # Data cleaning & financial calculations
-│   ├── __init__.py
-│   ├── cleaner.py               # Null handling, deduplication, type casting
-│   └── calculator.py           # Daily returns, moving averages, volume stats
-│
-├── database/                    # PostgreSQL interaction
-│   ├── __init__.py
-│   ├── db_connector.py         # SQLAlchemy engine (reads from .env)
-│   ├── loader.py               # Inserts DataFrames into DB tables
-│   ├── schema.sql              # CREATE TABLE scripts (run once)
-│   ├── analytics.sql           # 9 commented analytical queries (window functions & CTEs)
-│   ├── views.sql               # CREATE VIEW scripts (the only place views are defined)
-│   ├── init_db.py              # `python -m database.init_db`: migrations + schema + views
-│   └── migrations/             # one-off upgrades for databases created with an older schema.sql
-│
-├── dags/                        # Apache Airflow DAG definition
-│   └── financial_pipeline_dag.py
-│
-├── live/                        # Bonus read-only live dashboard (stdlib HTTP + SSE)
-│   ├── server.py
-│   ├── queries.py
-│   └── static/                  # dashboard.html, dashboard.js, dashboard.css
-│
-├── scripts/                     # Operational helpers
-│   └── airflow_task_tests.sh
-│
-├── tests/                       # pytest suite (unit + PostgreSQL + DAG structure)
-│   ├── __init__.py
-│   ├── test_api_client.py
-│   ├── test_airflow_dag.py
-│   ├── test_calculator.py
-│   ├── test_cleaner.py
-│   ├── test_config_validation.py
-│   ├── test_db_hardening.py
-│   ├── test_extraction_pipeline_failure.py
-│   ├── test_extractor_calendar.py
-│   ├── test_incremental.py
-│   ├── test_live_app.py
-│   ├── test_market_calendar.py
-│   └── test_staged_metrics.py
-│
-├── utils/                       # Shared utilities
-│   ├── __init__.py
-│   └── logger.py               # Centralized logging setup
-│
-├── config/                      # Configuration
-│   ├── __init__.py
-│   └── settings.py             # Loads environment variables
-│
-├── raw_data/                    # Raw JSON files saved per API call
-│   └── .gitkeep
-│
-├── docs/                        # DEPI documentation (upload to GitHub)
-│   ├── README.md                # Index + official due dates
-│   ├── 01_project_proposal.md
-│   ├── 02_project_plan.md
-│   ├── 03_task_assignment_and_roles.md
-│   ├── 04_risk_assessment.md
-│   ├── 05_kpis.md
-│   ├── 06_literature_review.md
-│   ├── 07_requirements_gathering.md
-│   ├── 08_system_analysis_and_design.md
-│   ├── 09_api_research.md
-│   ├── 10_live_dashboard.md
-│   ├── 11_concept_vs_code_gaps.md
-│   ├── diagrams/               # Mermaid sources for the architecture and ERD
-│   └── screenshots/            # Real Airflow and live-dashboard captures
-│
-├── .env.example                 # Template for environment variables (safe to commit)
-├── .gitignore
-├── requirements.txt
-└── README.md
-```
+| Metric | Result |
+|---|---|
+| Symbols | 8: `AAPL`, `MSFT`, `GOOGL`, `AMZN`, `META`, `TSLA`, `NVDA`, `JPM` |
+| Loaded period | 2025-10-28 → 2026-12-03 |
+| XNYS sessions | 277 |
+| Raw / transformed rows | 2,216 / 2,216 (1:1) |
+| Per-symbol coverage | **100%** — 277 bars each, 0 missing sessions |
+| Duplicate keys | **0** (raw and transformed) |
+| OHLC / volume violations | **0** |
+| Orphan transformed rows / close mismatches | **0 / 0** |
+| Freshness | **0 trading sessions behind** the last completed XNYS session |
+| Unexpected NULL metrics | **0** (remaining NULLs are moving-average warm-up only) |
+| Pipeline runs | 6 — 5 success, 1 stale run closed as failed |
+| Test suite | **147 passed, 0 failed, 0 skipped** |
+| Analytical SQL | **10 queries**, all executed against the live DB |
+| Notebook | `notebooks/01_data_quality_report.ipynb` — executed with outputs |
+
+Evidence: [Data Quality Report](docs/Data_Quality_Report.md) ·
+[Analytical SQL Results](docs/Analytical_SQL_Results.md) ·
+[Testing & QA](docs/13_testing_and_qa.md) ·
+[Notebook](notebooks/01_data_quality_report.ipynb).
 
 ---
 
 ## 🏗️ Architecture
 
+![System architecture](docs/diagrams/exports/system-architecture.png)
+
 ```
-                        ┌─────────────────────────────────────┐
-                        │         Apache Airflow DAG           │
-                        │  (Scheduled: weekdays after market   │
-                        │   close — 0 18 * * 1-5)             │
-                        └──────────────┬──────────────────────┘
-                                       │ orchestrates
-         ┌─────────────────────────────▼──────────────────────────────┐
-         │                                                              │
-  ┌──────▼──────┐   ┌────────────┐   ┌──────────────┐   ┌──────────┐ │
-  │  Extract    │──▶│  Validate  │──▶│  Transform   │──▶│   Load   │ │
-  │ (API call)  │   │ (HTTP +    │   │ (clean +     │   │ (to DB)  │ │
-  │             │   │  payload)  │   │  calculate)  │   │          │ │
-  └──────┬──────┘   └────────────┘   └──────────────┘   └────┬─────┘ │
-         │                                                     │       │
-         └──────────────────────────────────────────────────  │       │
-                                                               │       │
-         ▼                           ┌─────────────────────────▼──────┘
-  ┌─────────────┐                   │
-  │  raw_data/  │             ┌─────▼──────────────────────────────┐
-  │  (JSON files│             │          PostgreSQL Database         │
-  │  on disk)   │             │                                     │
-  └─────────────┘             │  raw_market_data     (raw OHLCV)   │
-                              │  transformed_market_data (metrics) │
-                              │  pipeline_runs       (audit log)   │
-                              └─────────────────────────────────────┘
-                                              │
-                              ┌───────────────▼──────────────────────┐
-                              │     Analytics Layer                   │
-                              │  SQL Views · Window Functions · CTEs  │
-                              │  Jupyter Notebooks · Visualizations   │
-                              └──────────────────────────────────────┘
+Financial API (Alpha Vantage / yfinance)
+        │
+        ▼
+Extract ──► Validate ──► Transform ──► Load ──► Quality check
+  │            │            │            │            │
+  └─ raw_data/ └─ staging    └─ metrics   └─ PostgreSQL └─ pass/fail
+     JSON         CSV           CSV         3 tables       gate
+                                                   │
+                              ┌────────────────────┴────────────────────┐
+                              ▼                                         ▼
+                     Airflow UI / audit log                 SQL · notebooks · live dashboard
+```
+
+- **Orchestration:** Airflow DAG `financial_pipeline_dag`, weekdays at **18:00 America/New_York**
+  (`0 18 * * 1-5`), after the 16:00 market close. Three retries with a five-minute delay.
+- **Idempotency:** `UNIQUE (symbol, trade_date)` plus `ON CONFLICT`; raw and transformed rows
+  commit in one transaction.
+- **Incremental loading:** each symbol resumes from its last loaded date; weekends and market
+  holidays are gated by the XNYS calendar.
+- **Audit:** every execution writes `pipeline_runs` (start, end, status, rows, duration, error);
+  stale `running` rows are closed automatically.
+- **Analytics:** SQL views, window functions, CTEs, Jupyter, and a dependency-free live dashboard.
+
+The complete design, DFDs, sequence diagram, state machine and ERD are in
+[`docs/08_system_analysis_and_design.md`](docs/08_system_analysis_and_design.md).
+
+---
+
+## 🗂️ Repository structure
+
+```text
+financial-market-data-pipeline/
+├── config/                    # Environment-driven settings and validation
+├── dags/                      # Airflow DAG (5 tasks, 18:00 America/New_York)
+├── database/                  # Schema, migrations, views, loader, analytics.sql
+├── docs/                      # DEPI documentation, quality report, SQL results
+│   ├── charts/quality/        # Report charts (PNG)
+│   ├── diagrams/              # Mermaid sources + SVG/PNG exports
+│   ├── results/sql/           # Full analytical query result sets (CSV)
+│   └── screenshots/           # Real Airflow and dashboard captures
+├── ingestion/                 # API client, extractor, incremental watermark, XNYS gate
+├── live/                      # Read-only live dashboard (stdlib HTTP + SSE)
+├── notebooks/                 # Executed data-quality notebook
+├── scripts/                   # Evidence builders and Airflow task checks
+├── tests/                     # Unit, PostgreSQL integration, DAG, and live-app tests
+├── transform/                 # Cleaner, metrics calculator, quality checks
+├── utils/                     # Logging
+├── pipeline.py                # CLI + Airflow task callables
+├── requirements.txt
+├── .env.example               # Safe template; real .env is gitignored
+└── README.md
 ```
 
 ---
 
-## 🛠️ Tech Stack
+## 🚀 Quick start
 
-| Layer | Technology |
-|-------|-----------|
-| Language | Python 3.10+ |
-| Data Processing | Pandas, NumPy |
-| Financial API | Alpha Vantage REST API + yfinance |
-| Database | PostgreSQL 15 + SQLAlchemy + psycopg2 |
-| Orchestration | Apache Airflow 2.x |
-| Visualization | Matplotlib, Plotly |
-| Testing | pytest |
-| Version Control | Git + GitHub |
-| Optional | Docker, Docker Compose, MongoDB |
+### Prerequisites
 
----
+- Python **3.10**
+- PostgreSQL **15** running locally
+- Apache Airflow **2.8.1** (only for the scheduled path; the pipeline also runs from the CLI)
+- Linux/macOS, or Windows through WSL2
 
-## 📦 Installation & Setup
+### 1. Clone and install
 
-### 1. Clone the repository
 ```bash
-git clone https://github.com/YOUR_USERNAME/financial-market-data-pipeline.git
+git clone https://github.com/ibrahimhamzza/financial-market-data-pipeline.git
 cd financial-market-data-pipeline
-```
 
-### 2. Create a virtual environment
-```bash
-python -m venv venv
-source venv/bin/activate        # Linux / macOS
-venv\Scripts\activate           # Windows
-```
-
-### 3. Install dependencies
-```bash
+python -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 4. Configure environment variables
+### 2. Configure environment
+
 ```bash
 cp .env.example .env
-# Open .env and fill in your values
+# Edit .env with your PostgreSQL password and, if used, ALPHA_VANTAGE_API_KEY.
 ```
 
-### 5. Set up the PostgreSQL database
+`.env` is gitignored. `.env.example` contains safe example values only. Key settings:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `DB_HOST` / `DB_PORT` | `localhost` / `5432` | PostgreSQL connection |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `financial_db` / `postgres` / — | Database credentials |
+| `DATA_SOURCE` | `yfinance` | `yfinance` (development) or `alphavantage` (official REST API) |
+| `ALPHA_VANTAGE_API_KEY` | — | Required only for `DATA_SOURCE=alphavantage` |
+| `SYMBOLS` | 8 tickers above | Comma-separated symbol list |
+| `MAX_RETRIES` / `HTTP_TIMEOUT_SECONDS` | `3` / `30` | HTTP resilience |
+
+### 3. Create the database and schema
+
 ```bash
-# Make sure PostgreSQL is running, then:
 psql -U postgres -c "CREATE DATABASE financial_db;"
-# One command: applies migrations -> schema.sql -> views.sql (idempotent, safe to re-run)
-python -m database.init_db
-```
-(`psql -f` on the individual files also works, but on a database created with an older
-`schema.sql` run `database/migrations/*.sql` first.)
-
-### 6. Initialize Airflow
-> **Airflow does not run on native Windows.** On Windows use **WSL2 (Ubuntu 22.04)** — see
-> [Running Airflow on Windows](#running-airflow-on-windows-wsl2) below. On Linux/macOS use the
-> commands as written.
-
-```bash
-export AIRFLOW_HOME=$(pwd)/.airflow               # isolated, gitignored metadata
-export AIRFLOW__CORE__DAGS_FOLDER=$(pwd)/dags     # without this Airflow looks in .airflow/dags and finds NO dag
-export AIRFLOW__CORE__LOAD_EXAMPLES=False
-airflow db init
-airflow users create \
-    --username admin --password admin \
-    --firstname Admin --lastname User \
-    --role Admin --email admin@example.com
-python -m database.init_db
+python -m database.init_db        # migrations → schema → views (idempotent)
 ```
 
-### 7. Start Airflow
-Use the SAME `export` lines in each terminal (or put them in your shell profile).
-```bash
-airflow webserver --port 8081      # terminal 1
-airflow scheduler                  # terminal 2
-# Open http://localhost:8081 — login: admin / admin
-# (8080 is used by the separate generic Docker Airflow instance.)
-```
-
----
-
-## ▶️ Running the Pipeline Manually
+### 4. Run the pipeline
 
 ```bash
-# Run the full pipeline once (without Airflow)
 python pipeline.py
 ```
 
-Or trigger it from the Airflow UI under DAGs → `financial_pipeline_dag` → Trigger DAG ▶
+The CLI path extracts, validates, transforms, loads, runs quality checks, and writes one
+`pipeline_runs` row. A run with no new sessions is recorded as `success` with zero rows.
 
----
-
-## 📊 Tracked Stock Symbols
-
-The pipeline collects data for the following symbols (configurable in `config/settings.py`):
-
-```python
-SYMBOLS = ["AAPL", "MSFT", "GOOGL", "AMZN", "META", "TSLA", "NVDA", "JPM"]
-```
-
----
-
-## 📐 Database Schema
-
-### `raw_market_data`
-| Column | Type | Description |
-|--------|------|-------------|
-| id | SERIAL PK | Auto-increment |
-| symbol | VARCHAR(10) | Stock ticker (e.g. AAPL) |
-| trade_date | DATE | Trading date |
-| open_price | NUMERIC(12,4) | Opening price |
-| high_price | NUMERIC(12,4) | Daily high |
-| low_price | NUMERIC(12,4) | Daily low |
-| close_price | NUMERIC(12,4) | Closing price |
-| volume | BIGINT | Trading volume |
-| loaded_at | TIMESTAMP | When this row was inserted |
-
-### `transformed_market_data`
-| Column | Type | Description |
-|--------|------|-------------|
-| id | SERIAL PK | Auto-increment |
-| symbol | VARCHAR(10) | Stock ticker |
-| trade_date | DATE | Trading date |
-| close_price | NUMERIC(12,4) | Closing price |
-| daily_return | NUMERIC(10,6) | % change from previous close |
-| ma_7 | NUMERIC(12,4) | 7-day moving average |
-| ma_20 | NUMERIC(12,4) | 20-day moving average |
-| ma_50 | NUMERIC(12,4) | 50-day moving average |
-| avg_volume_7d | NUMERIC(20,2) | 7-day average volume |
-| volume_ratio | NUMERIC(10,4) | Today's volume / 7d avg |
-| cumulative_return | NUMERIC(10,6) | Total return from first date |
-| volatility_20d | NUMERIC(10,6) | 20-day rolling std of returns |
-| max_drawdown | NUMERIC(10,6) | Worst drawdown from a prior peak, up to each date |
-
-### `pipeline_runs`
-| Column | Type | Description |
-|--------|------|-------------|
-| id | SERIAL PK | Auto-increment |
-| start_time | TIMESTAMP | When the pipeline started |
-| end_time | TIMESTAMP | When it finished (NULL while running) |
-| status | VARCHAR(20) | 'running' / 'success' / 'failed' |
-| symbols_processed | INTEGER | Distinct symbols in the batch this run loaded (0 for a no-new-data run) |
-| rows_inserted | INTEGER | NEW raw rows inserted (0 when a re-run finds nothing new) |
-| duration_seconds | NUMERIC | Total pipeline runtime |
-| error_message | TEXT | Error detail if status = failed |
-
----
-
-## 🧮 Financial Metrics Calculated
-
-| Metric | Formula | Pandas Code |
-|--------|---------|-------------|
-| Daily Return | (close_t − close_t-1) / close_t-1 | `df['close'].pct_change()` |
-| 7-day SMA | Mean of last 7 closes | `df['close'].rolling(7).mean()` |
-| 20-day SMA | Mean of last 20 closes | `df['close'].rolling(20).mean()` |
-| 50-day SMA | Mean of last 50 closes | `df['close'].rolling(50).mean()` |
-| 20-day Volatility | Std dev of daily returns (20d) | `df['daily_return'].rolling(20).std()` |
-| Max Drawdown | Worst decline from the running peak | `wealth = (1 + daily_return.fillna(0)).cumprod(); (wealth / wealth.cummax() - 1).cummin()` |
-| Volume Ratio | Volume / 7-day avg volume | `df['volume'] / df['volume'].rolling(7).mean()` |
-
----
-
-## 🔬 Sample SQL Analytics Query
-
-```sql
--- Top 3 best-performing days per symbol (using window function)
-WITH ranked AS (
-  SELECT
-    symbol,
-    trade_date,
-    daily_return,
-    close_price,
-    RANK() OVER (PARTITION BY symbol ORDER BY daily_return DESC) AS return_rank
-  FROM transformed_market_data
-  WHERE trade_date >= CURRENT_DATE - INTERVAL '90 days'
-)
-SELECT symbol, trade_date, ROUND(daily_return * 100, 2) AS return_pct, close_price
-FROM ranked
-WHERE return_rank <= 3
-ORDER BY symbol, return_rank;
-```
-
----
-
-## ✅ Running Tests
+### 5. Start the live dashboard
 
 ```bash
-pytest tests/ -v
+python -m live.server             # http://127.0.0.1:8050
+```
+
+Read-only; updates through Server-Sent Events whenever a run starts, finishes, or loads bars.
+
+### 6. Open the executed notebook
+
+```bash
+.venv/bin/jupyter lab notebooks/01_data_quality_report.ipynb
+# or re-execute:
+.venv/bin/jupyter nbconvert --execute --to notebook --inplace notebooks/01_data_quality_report.ipynb
+```
+
+### 7. Run the tests
+
+```bash
+.venv/bin/python -m pytest -q
+# 147 passed, 0 failed, 0 skipped
 ```
 
 ---
 
-## 📁 Data Sources
+## 🕒 Airflow scheduling
 
-| Source | Cost | API Key | Best For |
-|--------|------|---------|---------|
-| **yfinance** | Free, unlimited | ❌ Not needed | Development & testing |
-| **Alpha Vantage** | Free (25 req/day) | ✅ Required | Official API requirement |
-| **Polygon.io** | Free (5 req/min) | ✅ Required | Alternative to Alpha Vantage |
+```bash
+export AIRFLOW_HOME=$(pwd)/.airflow
+export AIRFLOW__CORE__DAGS_FOLDER=$(pwd)/dags
+export AIRFLOW__CORE__LOAD_EXAMPLES=False
 
-Get your free Alpha Vantage key at: https://www.alphavantage.co/support/#api-key
+airflow db init
+airflow users create --username admin --firstname Admin --lastname User \
+  --role Admin --email admin@example.com
+airflow webserver --port 8081       # terminal 1
+airflow scheduler                   # terminal 2
+```
 
----
+Open <http://localhost:8081>, unpause `financial_pipeline_dag`, and trigger it. The DAG is:
 
-## 📚 Project documentation (DEPI)
+```text
+extract >> validate >> transform >> load >> quality_check
+```
 
-Planning, literature review, and requirements are in [`docs/`](./docs/README.md). These files must stay on the **same** GitHub repository (the link cannot change).
-
-| Document | File |
-|----------|------|
-| Proposal | [docs/01_project_proposal.md](./docs/01_project_proposal.md) |
-| Plan / Gantt | [docs/02_project_plan.md](./docs/02_project_plan.md) |
-| Roles | [docs/03_task_assignment_and_roles.md](./docs/03_task_assignment_and_roles.md) |
-| Risks | [docs/04_risk_assessment.md](./docs/04_risk_assessment.md) |
-| KPIs | [docs/05_kpis.md](./docs/05_kpis.md) |
-| Literature review | [docs/06_literature_review.md](./docs/06_literature_review.md) |
-| Requirements | [docs/07_requirements_gathering.md](./docs/07_requirements_gathering.md) |
-| System analysis & design | [docs/08_system_analysis_and_design.md](./docs/08_system_analysis_and_design.md) |
-| API research | [docs/09_api_research.md](./docs/09_api_research.md) |
-
----
-
-## 📷 Screenshots
-
-Real captures from the project Airflow 2.8.1 instance (port 8081) and the live dashboard against
-`financial_db` on 4 Dec 2026.
-
-![Airflow DAG list](./docs/screenshots/airflow_dag_list.png)
-
-| Airflow | |
+| Setting | Value |
 |---|---|
-| [DAG list](./docs/screenshots/airflow_dag_list.png) | [Grid with a successful run](./docs/screenshots/airflow_grid.png) |
-| [Graph — all five tasks successful](./docs/screenshots/airflow_graph.png) | [DAG runs — both runs successful](./docs/screenshots/airflow_run_success.png) |
-| [Task log](./docs/screenshots/airflow_task_logs.png) | [Live dashboard](./docs/screenshots/live_dashboard.png) |
+| Schedule | `0 18 * * 1-5` in `America/New_York` |
+| Retries | 3, five-minute delay |
+| Max active runs | 1 |
+| Catch-up | disabled |
+| Audit | `pipeline_runs` via XCom + failure/retry callbacks |
+
+Real Airflow screenshots are in [`docs/screenshots/`](docs/screenshots/) and embedded below.
 
 ---
 
-## 📄 License
+## 🗄️ Database schema
 
-This project is developed as a graduation project for the **Digital Egypt Pioneers Initiative (DEPI)** — Data Engineering Track.
+![ERD](docs/diagrams/exports/erd.png)
 
----
+### `raw_market_data` — normalized vendor OHLCV
 
-## 🙏 Acknowledgements
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `SERIAL` | Primary key |
+| `symbol` | `VARCHAR(10)` | Ticker, upper-case |
+| `trade_date` | `DATE` | XNYS session |
+| `open_price` / `high_price` / `low_price` / `close_price` | `NUMERIC(12,4)` | Positive prices |
+| `volume` | `BIGINT` | `CHECK (volume >= 0)` |
+| `loaded_at` | `TIMESTAMP` | Insert time |
 
-- [Alpha Vantage](https://www.alphavantage.co/) for the financial data API
-- [Apache Airflow](https://airflow.apache.org/) documentation
-- [DEPI Program](https://depi.gov.eg/) for project guidance and mentorship
+`UNIQUE (symbol, trade_date)` · `CHECK (high_price >= low_price)`.
 
----
+### `transformed_market_data` — one row per raw bar
 
-## ⏱️ Airflow DAG (Weeks 9-10)
+`close_price`, `daily_return`, `ma_7`, `ma_20`, `ma_50`, `avg_volume_7d`, `volume_ratio`,
+`cumulative_return`, `volatility_20d`, `max_drawdown`, `loaded_at`.
 
-`dags/financial_pipeline_dag.py` — `extract >> validate >> transform >> load >> quality_check`
+`UNIQUE (symbol, trade_date)`.
 
-| Requirement | Where |
+### `pipeline_runs` — execution audit
+
+| Column | Type | Notes |
+|---|---|---|
+| `id` | `SERIAL` | Primary key |
+| `start_time` | `TIMESTAMP` | Run start |
+| `end_time` | `TIMESTAMP` | NULL while running |
+| `status` | `VARCHAR(20)` | `running` / `success` / `failed` |
+| `symbols_processed` | `INTEGER` | Symbols in the loaded batch |
+| `rows_inserted` | `INTEGER` | New raw rows |
+| `duration_seconds` | `NUMERIC(12,3)` | Recorded runtime |
+| `error_message` | `TEXT` | Failure detail |
+
+**Views:** `v_latest_prices`, `v_top_gainers`, `v_volume_spikes`, `v_data_freshness` — defined in
+[`database/views.sql`](database/views.sql), with indexes in [`database/schema.sql`](database/schema.sql).
+
+### Financial metrics
+
+| Metric | Definition |
 |---|---|
-| Schedule `0 18 * * 1-5` (weekdays 6 PM, after the 4 PM close) | `schedule="0 18 * * 1-5"` evaluated in **America/New_York**, so it is 6 PM Eastern all year (a bare UTC 18:00 would fire *before* the close). `schedule_interval` is the pre-2.4 name for the same argument. |
-| `retries=3`, `retry_delay=timedelta(minutes=5)` on all tasks | `default_args` |
-| Callables compatible with `PythonOperator` | `extract_task … quality_check_task` in `pipeline.py` (take `**context`, return JSON-serialisable values for XCom) |
-| Execution logging | `@instrumented` logs `[task] START at <UTC>`, `[task] END … duration=… rows=…`, or `[task] FAILED …` + traceback; visible in each task's log in the Airflow UI |
-| Run audit | each execution writes `pipeline_runs` (start/end time, status, symbols, rows, error). A retried `extract` attempt is its own row; `v_data_freshness` / the `pipeline_runs` table show history |
-
-### Test each task in isolation, then the full DAG
-```bash
-airflow tasks test financial_pipeline_dag extract       2026-11-27
-airflow tasks test financial_pipeline_dag validate      2026-11-27
-airflow tasks test financial_pipeline_dag transform     2026-11-27
-airflow tasks test financial_pipeline_dag load          2026-11-27
-airflow tasks test financial_pipeline_dag quality_check 2026-11-27
-airflow dags test  financial_pipeline_dag 2026-11-27     # all 5 tasks in order
-# or everything at once:
-bash scripts/airflow_task_tests.sh
-```
-`airflow tasks test` does not save XCom or task state, so the `pipeline_runs` row opened by an isolated `extract`
-stays `running` (it is closed as `failed` automatically after 60 minutes). Full DAG runs close it properly.
-
-Real run (what the screenshots show): `airflow dags unpause financial_pipeline_dag` then
-`airflow dags trigger financial_pipeline_dag` (or the ▶ button in the UI).
-
-### Running Airflow on Windows (WSL2)
-1. PowerShell (admin): `wsl --install -d Ubuntu-22.04`, reboot, create the Linux user.
-   *(Use 22.04: Airflow 2.8.1 supports Python 3.8–3.11; Ubuntu 24.04 ships 3.12.)*
-2. In Ubuntu: `sudo apt update && sudo apt install -y python3-venv python3-pip postgresql-client`
-3. Copy the project into the Linux home (much faster than `/mnt/d`): `cp -r /mnt/d/depi/<project-folder> ~/pipeline && cd ~/pipeline`
-4. `python3 -m venv venv && source venv/bin/activate`
-5. `pip install "apache-airflow==2.8.1" --constraint https://raw.githubusercontent.com/apache/airflow/constraints-2.8.1/constraints-3.10.txt`
-   then `pip install -r requirements.txt && pip install -U psycopg2-binary`
-6. Create `.env` in this folder (same values as on Windows). Make PostgreSQL reachable as `localhost` from WSL — pick one:
-   * **A (Windows 11):** add `[wsl2]` / `networkingMode=mirrored` to `C:\Users\<you>\.wslconfig`, run `wsl --shutdown`, reopen Ubuntu. `DB_HOST=localhost` then reaches your Windows PostgreSQL.
-   * **B (any Windows):** install PostgreSQL inside WSL: `sudo apt install -y postgresql`, `sudo service postgresql start`,
-     `sudo -u postgres psql -c "ALTER USER postgres PASSWORD '<pw>';" -c "CREATE DATABASE financial_db;"`. This is a separate database; the first run reloads the history.
-7. Continue with steps 6-7 above. Browse to `http://localhost:8081` from Windows.
+| `daily_return` | `(close_t − close_t−1) / close_t−1` |
+| `ma_7` / `ma_20` / `ma_50` | Simple moving average of close over 7/20/50 sessions |
+| `avg_volume_7d` | Trailing seven-session average volume |
+| `volume_ratio` | Volume ÷ `avg_volume_7d` |
+| `cumulative_return` | Growth from the symbol's first close |
+| `volatility_20d` | 20-session rolling standard deviation of daily returns |
+| `max_drawdown` | Worst peak-to-trough decline up to each session |
 
 ---
 
-## 🟢 Bonus: Live dashboard
+## 📊 Evidence and results
 
-A read-only web app over `financial_db` that **updates itself** whenever the pipeline starts a run,
-finishes one, or loads new bars. It needs no extra packages: it uses the standard-library HTTP server and
-the project's own SQLAlchemy engine.
+### Data quality report
+
+[`docs/Data_Quality_Report.md`](docs/Data_Quality_Report.md) · [PDF](docs/Data_Quality_Report.pdf)
+
+Real database results: 2,216 bars, 277 sessions, 100% coverage, zero duplicate keys, zero OHLC
+violations, zero null required prices, 26 statistical return outliers flagged for review, 140
+volume observations ≥ 1.5×, and complete pipeline-run history. Seven charts are embedded in the
+report and stored in [`docs/charts/quality/`](docs/charts/quality/).
+
+### Analytical SQL
+
+[`docs/Analytical_SQL_Results.md`](docs/Analytical_SQL_Results.md)
+
+Ten queries in [`database/analytics.sql`](database/analytics.sql) use CTEs and window functions
+(`RANK`, `LAG`, `LEAD`, `ROW_NUMBER`, `AVG() OVER`, `DENSE_RANK`, `PERCENT_RANK`). All ten were
+executed against `financial_db`; full results are saved as CSV in
+[`docs/results/sql/`](docs/results/sql/). Query 8 returns zero rows because there are no gaps
+longer than four days — a passing completeness result.
+
+### Executed notebook
+
+[`notebooks/01_data_quality_report.ipynb`](notebooks/01_data_quality_report.ipynb) contains 25
+cells (14 code) with embedded tables and five charts. It connects through a **read-only
+transaction** and only executes `SELECT` statements.
+
+### Screenshots
+
+| Airflow DAG | Successful run |
+|---|---|
+| ![DAG list](docs/screenshots/airflow_dag_list.png) | ![Run success](docs/screenshots/airflow_run_success.png) |
+
+| Graph | Task logs |
+|---|---|
+| ![Graph](docs/screenshots/airflow_graph.png) | ![Logs](docs/screenshots/airflow_task_logs.png) |
+
+| Live dashboard | Mobile |
+|---|---|
+| ![Dashboard](docs/screenshots/live_dashboard.png) | ![Mobile](docs/screenshots/live_dashboard_mobile.png) |
+
+### S4 / S5 delivery links
+
+<!-- S4/S5: insert the public live-demo URL and the recorded demo-video URL before submission. -->
+- **S4 live demo URL:** _S4 submission slot — public URL to be inserted here._
+- **S5 demo video URL:** _S5 submission slot — public video URL to be inserted here._
+
+---
+
+## 🧪 Testing
 
 ```bash
-python -m live.server                  # then open http://127.0.0.1:8050
-python -m live.server --port 9000 --poll 2
+.venv/bin/python -m pytest -q
 ```
 
-It shows close + MA 7/20/50, volume and daily return per symbol (1M–All); latest-session movers
-(`v_top_gainers`); the `pipeline_runs` audit log; data freshness (`v_data_freshness`); volume spikes
-(`v_volume_spikes`); and the same quality checks the DAG runs (`transform/quality.py`). Browsers
-receive updates through Server-Sent Events (`/api/events`). If PostgreSQL goes away, the page shows a
-banner and recovers by itself.
+**147 passed, 0 failed, 0 skipped** (4 December 2026). The suite covers HTTP/payload validation,
+retry/backoff, extraction failure policy, XNYS gating, cleaning, metrics, staged transforms,
+incremental watermarks, database constraints, Airflow DAG structure, and the live dashboard
+(offline + real PostgreSQL). Details: [`docs/13_testing_and_qa.md`](docs/13_testing_and_qa.md).
 
-Settings: `LIVE_HOST` (default `127.0.0.1`), `LIVE_PORT` (`8050`), `LIVE_POLL_SECONDS` (`5`).
-Details, endpoints and design decisions: [docs/10_live_dashboard.md](./docs/10_live_dashboard.md).
-Review notes on where the concept PDF and the code differ: [docs/11_concept_vs_code_gaps.md](./docs/11_concept_vs_code_gaps.md).
+---
 
-![Live dashboard](./docs/screenshots/live_dashboard.png)
+## 📚 Documentation
+
+| Document | Contents |
+|---|---|
+| [00 Project description](docs/00_project_description.md) | One-page project overview |
+| [01 Project proposal](docs/01_project_proposal.md) | Problem, objectives, scope, approach |
+| [02 Project plan](docs/02_project_plan.md) | Milestones and schedule |
+| [03 Roles](docs/03_task_assignment_and_roles.md) | Team ownership |
+| [04 Risk assessment](docs/04_risk_assessment.md) | Risks and mitigations |
+| [05 KPIs](docs/05_kpis.md) | Success measures |
+| [06 Literature review](docs/06_literature_review.md) | Background and sources |
+| [07 Requirements](docs/07_requirements_gathering.md) | Functional/non-functional requirements and traceability |
+| [08 System analysis & design](docs/08_system_analysis_and_design.md) | Architecture, DFDs, ERD, failure policy |
+| [09 API research](docs/09_api_research.md) | Alpha Vantage vs yfinance |
+| [10 Live dashboard](docs/10_live_dashboard.md) | Dashboard design and endpoints |
+| [11 Concept traceability](docs/11_concept_vs_code_gaps.md) | Requirement-to-code evidence |
+| [13 Testing & QA](docs/13_testing_and_qa.md) | Strategy and exact results |
+| [14 User manual](docs/14_user_manual.md) | Operator walkthrough |
+| [15 Deployment](docs/15_deployment.md) | Local and scheduled deployment |
+| [Data Quality Report](docs/Data_Quality_Report.md) | Real DB quality metrics + PDF |
+| [Analytical SQL Results](docs/Analytical_SQL_Results.md) | Ten executed queries + CSV |
+| [Diagrams](docs/diagrams/README.md) | Mermaid sources and exports |
+
+---
+
+## 🛠️ Technology stack
+
+| Layer | Technology |
+|---|---|
+| Language | Python 3.10 |
+| Data processing | pandas 2.1.4, NumPy 1.26.2 |
+| Financial APIs | Alpha Vantage REST (`requests`), yfinance |
+| Database | PostgreSQL 15, SQLAlchemy 1.4.52, psycopg2 |
+| Orchestration | Apache Airflow 2.8.1 |
+| Calendar | exchange_calendars 4.10.1 (XNYS) |
+| Visualization | Matplotlib 3.8.2, Jupyter, browser-native SVG |
+| Testing | pytest 7.4.3 |
+| Diagrams | Mermaid CLI (Docker image `minlag/mermaid-cli`) |
+
+---
+
+## 📄 License and acknowledgement
+
+Developed as a graduation project for the **Digital Egypt Pioneers Initiative (DEPI)** — Data
+Engineering Track. Thanks to Alpha Vantage and Apache Airflow for their public documentation and
+APIs.

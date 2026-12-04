@@ -2,7 +2,25 @@
 
 DEPI asks for measurable success criteria (reliability, completeness, maintainability)—not “user adoption,” because this is a data pipeline, not a consumer app.
 
-Targets below are **project success bars** for the 4 December submission. Baseline is “not built yet” until implementation starts.
+Targets below are **project success bars** for the 4 December submission. The verified results column records the delivered snapshot from PostgreSQL `financial_db` and the executed evidence artifacts.
+
+---
+
+## Verified results (4 December 2026)
+
+| KPI | Target | Verified result |
+|---|---|---|
+| Symbol coverage | 8 / 8 | **8 / 8 (100%)** |
+| OHLC null rate | < 1% | **0.00%** |
+| Duplicate business keys | 0 | **0** |
+| Referential completeness | 100% | **100%** (0 orphans, 0 close mismatches) |
+| Incremental correctness | 100% | 2,008-row backfill then **208-row incremental** load through 2026-12-03 |
+| Mean incremental duration | < 10 minutes | **12.49 s** (`pipeline_runs id=4`) |
+| Airflow success rate | ≥ 90% | **2 / 2 triggered DAG runs**; 5 / 6 total audit rows success (one stale row closed as failed) |
+| Idempotent reload | 0 extra rows | **0 extra rows** on runs #3, #5, #6 |
+| Test suite | All green | **147 passed, 0 failed, 0 skipped** |
+
+Evidence: [Data Quality Report](./Data_Quality_Report.md), [Analytical SQL Results](./Analytical_SQL_Results.md), and [Testing & QA](./13_testing_and_qa.md).
 
 ---
 

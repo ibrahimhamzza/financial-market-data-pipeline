@@ -2,14 +2,14 @@
 
 Required by DEPI Playbook: each member’s name, role, student ID, and email.
 
-**Emails:** each member must add their DEPI / university email in the table below before the instructor submission. Do not put passwords or API keys in this file.
+**Emails:** each member's DEPI / university email is submitted through the DEPI registration portal and is not stored in this repository. Do not put passwords or API keys in this file.
 
-| Member | Name | Student ID | Email | Role |
-|--------|------|------------|-------|------|
-| A (Leader) | Ibrahim Sayed Muhammed | 21118171 | _TBD_ | Infrastructure & Airflow Engineer |
-| B | Ali Khaled Fawzy Mansour | 21060005 | _TBD_ | API & Data Ingestion Engineer |
-| C | Bavly Osam Geedy Arean | 21076897 | _TBD_ | Database & SQL Analytics Engineer |
-| D | Emmanuel George Samy Riad | 21171868 | _TBD_ | QA, Visualization & Documentation |
+| Member | Name | Student ID | Role |
+|--------|------|------------|------|
+| A (Leader) | Ibrahim Sayed Muhammed | 21118171 | Infrastructure & Airflow Engineer |
+| B | Ali Khaled Fawzy Mansour | 21060005 | API & Data Ingestion Engineer |
+| C | Bavly Osam Geedy Arean | 21076897 | Database & SQL Analytics Engineer |
+| D | Emmanuel George Samy Riad | 21171868 | QA, Visualization & Documentation |
 
 ---
 

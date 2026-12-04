@@ -1,22 +1,42 @@
 # Project Documentation
 
-All documents in this folder are required by **DEPI Project Documentation Guidelines** and must stay on the project GitHub repository.
+All documents required by the **DEPI Project Documentation Guidelines**, plus the S1 evidence pack.
+Everything in this folder is version-controlled with the project.
 
-| DEPI item | Due date | Status | File |
-|-----------|----------|--------|------|
-| Project Planning & Management | 16 Oct 2026 | Complete (catch-up) | [01](./01_project_proposal.md) · [02](./02_project_plan.md) · [03](./03_task_assignment_and_roles.md) · [04](./04_risk_assessment.md) · [05](./05_kpis.md) |
-| Literature Review | 16 Oct 2026 | Complete (catch-up) | [06](./06_literature_review.md) |
-| Requirements Gathering | 16 Oct 2026 | Complete (catch-up) | [07](./07_requirements_gathering.md) |
-| System Analysis & Design | 6 Nov 2026 | Complete | [08](./08_system_analysis_and_design.md) · [09](./09_api_research.md) |
-| Implementation (source code) | 30 Nov 2026 | In progress | Python modules + `python pipeline.py` |
-| Final presentation, testing & reports | 4 Dec 2026 | Not started | DEPI PPT, quality report, test plan |
-| Bonus: live dashboard | — | Implemented | [10](./10_live_dashboard.md) · review gaps [11](./11_concept_vs_code_gaps.md) |
+| DEPI item | File | Status |
+|---|---|---|
+| Project description | [00_project_description.md](./00_project_description.md) | Complete |
+| Project planning & management | [01_project_proposal.md](./01_project_proposal.md) · [02_project_plan.md](./02_project_plan.md) · [03_task_assignment_and_roles.md](./03_task_assignment_and_roles.md) · [04_risk_assessment.md](./04_risk_assessment.md) · [05_kpis.md](./05_kpis.md) | Complete |
+| Literature review | [06_literature_review.md](./06_literature_review.md) | Complete |
+| Requirements gathering | [07_requirements_gathering.md](./07_requirements_gathering.md) | Complete |
+| System analysis & design | [08_system_analysis_and_design.md](./08_system_analysis_and_design.md) · [09_api_research.md](./09_api_research.md) | Complete |
+| Implementation | `pipeline.py`, `ingestion/`, `transform/`, `database/`, `dags/` | Complete |
+| Testing & QA | [13_testing_and_qa.md](./13_testing_and_qa.md) | Complete — 147 passed |
+| User manual | [14_user_manual.md](./14_user_manual.md) | Complete |
+| Deployment | [15_deployment.md](./15_deployment.md) | Complete |
+| Data-quality report | [Data_Quality_Report.md](./Data_Quality_Report.md) · [PDF](./Data_Quality_Report.pdf) | Complete — real DB numbers |
+| Analytical SQL results | [Analytical_SQL_Results.md](./Analytical_SQL_Results.md) · [CSV results](./results/sql/) | Complete — 10 queries executed |
+| Executed notebook | [`../notebooks/01_data_quality_report.ipynb`](../notebooks/01_data_quality_report.ipynb) | Complete — outputs embedded |
+| Live dashboard | [10_live_dashboard.md](./10_live_dashboard.md) | Complete |
+| Concept traceability | [11_concept_vs_code_gaps.md](./11_concept_vs_code_gaps.md) | Complete |
+| Diagrams | [diagrams/README.md](./diagrams/README.md) | Complete — SVG + PNG exports |
 
-**Out of scope for this pipeline (UI product):** Figma screens, live consumer app URL. The “UI” for this project is Airflow, pgAdmin, and Jupyter notebooks.
+## Data snapshot
 
-Diagram sources and rendered exports are indexed in [diagrams/README.md](./diagrams/README.md).
+The evidence pack describes PostgreSQL `financial_db` as verified on **4 December 2026**:
+2,216 raw and 2,216 transformed bars for eight symbols, 2025-10-28 → 2026-12-03, 277 XNYS
+sessions, 100% per-symbol coverage, zero duplicate keys, zero OHLC violations, and zero
+unexpected NULL metrics. See the [Data Quality Report](./Data_Quality_Report.md) for the full
+methodology, charts, findings, and remediation.
 
-Placeholders still needed from the team:
+## Screenshots
 
-- Institutional emails in [03_task_assignment_and_roles.md](./03_task_assignment_and_roles.md)
-- Mentor feedback after review in [06_literature_review.md](./06_literature_review.md)
+Real Airflow 2.8.1 and live-dashboard captures are in [`screenshots/`](./screenshots/):
+`airflow_dag_list.png`, `airflow_grid.png`, `airflow_graph.png`, `airflow_run_success.png`,
+`airflow_task_logs.png`, `live_dashboard.png`, `live_dashboard_dark.png`,
+`live_dashboard_mobile.png`.
+
+## S4 / S5 delivery slots
+
+The only links intentionally left open are the public live-demo URL and the recorded demo video,
+which are S4/S5 deliverables. They are marked in the top-level [README](../README.md).

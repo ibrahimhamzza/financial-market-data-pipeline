@@ -1,11 +1,13 @@
-# Bonus feature — Live dashboard (`live/`)
+# Live dashboard (`live/`)
 
-**Status:** implemented (bonus, beyond the concept PDF's scope) · **Added:** 3 Dec 2026
+**Status:** implemented and captured against the real database · **Added:** 3 Dec 2026
 **Run:** `python -m live.server` → <http://127.0.0.1:8050>
 
 ![Live dashboard (light)](./screenshots/live_dashboard.png)
 
 ![Live dashboard (mobile)](./screenshots/live_dashboard_mobile.png)
+
+![Live dashboard wireframe](./diagrams/exports/live-dashboard-wireframe.png)
 
 > Captured on 4 Dec 2026 from `python -m live.server` connected to the real PostgreSQL
 > `financial_db`: 8 symbols, 2,216 bars, latest session 2026-12-03. The pipeline run that loaded
@@ -16,14 +18,11 @@
 ## 1. Why this feature
 
 The concept PDF (project 2, *Automated Financial Market Data Pipeline*) asks for a
-**time-series visualization** and a **data-quality report** among the expected deliverables.
-`docs/07_requirements_gathering.md` §9 records FR16 (data-quality report + time-series charts)
-as *Not Implemented* because `notebooks/` is empty. The live dashboard covers the
-time-series visualization part of FR16, and shows the quality checks as a live panel. It also adds
-something a notebook cannot: it **updates by itself** while the pipeline runs.
-
-It does **not** replace the planned Jupyter notebooks. FR16-AC1 names
-`notebooks/data_quality_report.ipynb` and `notebooks/market_analysis.ipynb`, and those still don't exist.
+**time-series visualization** and a **data-quality report**. Those deliverables are now satisfied by
+the [Data Quality Report](./Data_Quality_Report.md), its seven charts, and the executed
+[`notebooks/01_data_quality_report.ipynb`](../notebooks/01_data_quality_report.ipynb). The live
+dashboard is an additional read-only surface: it shows the same quality checks and time series in a
+browser and **updates by itself** while the pipeline runs.
 
 ## 2. What it shows
 
@@ -69,7 +68,7 @@ server sends one `status: down` event and the page shows a banner. Both recover 
 
 | Decision | Reason |
 |---|---|
-| **Zero new dependencies** (stdlib `http.server`, hand-drawn SVG charts) | `requirements.txt` is pinned around Airflow 2.8.1 (SQLAlchemy 1.4, pandas 2.1.4). Flask/Dash/Streamlit would add their own pins. Also, `plotly` is listed in `requirements.txt` but is not installed in the project's `.venv`. With no CDN, the demo works offline. |
+| **Zero new dependencies** (stdlib `http.server`, hand-drawn SVG charts) | `requirements.txt` is pinned around Airflow 2.8.1 (SQLAlchemy 1.4, pandas 2.1.4). Flask/Dash/Streamlit would add their own pins. With no CDN, the demo works offline. |
 | **Read-only** | `load_task()` stays the only writer of `raw_market_data` / `transformed_market_data` (`docs/08` §2). The dashboard cannot affect the watermark, idempotency, or the audit trail. |
 | **Reuse `run_quality_checks()`**, cached once per data version | The dashboard and the DAG can never disagree on what "passed" means. The cache avoids re-scanning both tables (and writing a `Quality checks:` log line) on every refresh. |
 | **Push (SSE) over browser polling** | One cheap query per interval per tab. The browser reconnects automatically and needs no WebSocket library. |

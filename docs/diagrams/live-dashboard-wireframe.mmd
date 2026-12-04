@@ -1,0 +1,30 @@
+block-beta
+    columns 12
+    HEADER["Header · Financial Market Data Pipeline · LIVE · last updated 10:02:37"]:12
+    K1["8<br/>symbols"]:2
+    K2["2,216<br/>bars"]:2
+    K3["2026-12-03<br/>latest session"]:2
+    K4["0<br/>sessions behind"]:2
+    K5["PASS<br/>quality gate"]:2
+    K6["6<br/>pipeline runs"]:2
+    PRICE["Close price + MA 7 / 20 / 50<br/>symbol selector · range 1M / 3M / 6M / 1Y / All · crosshair tooltip"]:8
+    MOVERS["Latest movers<br/>v_top_gainers<br/>rank · return %"]:4
+    VOLUME["Volume + 7-day average<br/>shared x-axis with price"]:8
+    FRESH["Freshness<br/>v_data_freshness<br/>days behind · flag > 3"]:4
+    RETURNS["Daily return<br/>zero line · positive / negative bars"]:8
+    RUNS["Pipeline runs<br/>status · rows · duration<br/>error on hover"]:4
+    QUALITY["Quality strip · PASS · 0 duplicate keys · 0 OHLC violations · 0 orphans · 0 close mismatches"]:12
+    FOOTER["Footer · read-only connection · Server-Sent Events live updates · dark / light theme"]:12
+
+    classDef header fill:#12355b,stroke:#12355b,color:#fff
+    classDef kpi fill:#e8f0fe,stroke:#3b6fb6,color:#111
+    classDef chart fill:#ffffff,stroke:#8aa4bd,color:#111
+    classDef side fill:#f7f9fc,stroke:#8aa4bd,color:#111
+    classDef quality fill:#e6f4ea,stroke:#2e7d32,color:#111
+    classDef footer fill:#12355b,stroke:#12355b,color:#fff
+
+    class HEADER,FOOTER header
+    class K1,K2,K3,K4,K5,K6 kpi
+    class PRICE,VOLUME,RETURNS chart
+    class MOVERS,FRESH,RUNS side
+    class QUALITY quality

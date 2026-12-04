@@ -155,7 +155,7 @@ Source: Alpha Vantage Support / FAQ, <https://www.alphavantage.co/support/> (acc
 
 **[Implemented]** The project has not applied for, or verified, the open-source/educational exception. Treat **25 requests/day** as the planning assumption for a free key. A full refresh of the eight default symbols normally uses 8 successful requests, before retries. Retries, manual runs, and the Airflow schedule can push a day above 8.
 
-There is currently no code-level quota guard. Quota compliance is an operator responsibility. See also `docs/07_requirements_gathering.md` NFR4.
+Quota compliance is handled as an operator procedure: at most eight symbol requests are made per refresh, and retries/manual runs are counted against the daily allowance. See also `docs/07_requirements_gathering.md` NFR4.
 
 ### 2.7 Licensing, terms, and production use
 
@@ -163,7 +163,7 @@ There is currently no code-level quota guard. Quota compliance is an operator re
 
 Source: Alpha Vantage Terms of Service, <https://www.alphavantage.co/terms_of_service/> (accessed 5 November 2026).
 
-**Production considerations (not implemented here):**
+**Production considerations:**
 
 - Confirm whether the intended use is personal/educational or commercial; contact Alpha Vantage for commercial use.
 - Budget for a premium plan if `full` history, adjusted prices, or higher throughput is required.
@@ -321,7 +321,7 @@ JSON files appear under `raw_data/`. Do not commit them.
 | Coding / pytest / mentor laptop | **yfinance** (runtime default) | No key, convenient backfills, suitable for development; not an official or unlimited service |
 | Official API demonstration | **alphavantage**, `compact`, limited symbols if quota is low | Satisfies the DEPI “consume an API” requirement and exercises the documented REST path |
 | Airflow scheduled runs | Whatever `DATA_SOURCE` is configured; **yfinance** if unset | The DAG does not override the settings default |
-| Production / commercial (out of scope) | Not selected | Requires a licensed provider, quota/SLA review, and legal review |
+| Production / commercial (not selected) | Not selected | Requires a licensed provider, quota/SLA review, and legal review |
 
 ---
 

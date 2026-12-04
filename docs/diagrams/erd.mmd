@@ -1,38 +1,42 @@
 erDiagram
     RAW_MARKET_DATA {
-        serial id PK
-        varchar symbol
-        date trade_date
-        numeric open_price
-        numeric high_price
-        numeric low_price
-        numeric close_price
-        bigint volume
-        timestamp loaded_at
+        serial id PK "primary key"
+        varchar symbol "ticker, upper-case"
+        date trade_date "XNYS session"
+        numeric open_price "NUMERIC(12,4), > 0"
+        numeric high_price "NUMERIC(12,4), >= low_price"
+        numeric low_price "NUMERIC(12,4), > 0"
+        numeric close_price "NUMERIC(12,4), > 0"
+        bigint volume "CHECK (volume >= 0)"
+        timestamp loaded_at "insert time"
     }
+
     TRANSFORMED_MARKET_DATA {
-        serial id PK
-        varchar symbol
-        date trade_date
-        numeric close_price
-        numeric daily_return
-        numeric ma_7
-        numeric ma_20
-        numeric ma_50
-        numeric avg_volume_7d
-        numeric volume_ratio
-        numeric cumulative_return
-        numeric volatility_20d
-        timestamp loaded_at
+        serial id PK "primary key"
+        varchar symbol "FK-like business key"
+        date trade_date "XNYS session"
+        numeric close_price "copied from raw"
+        numeric daily_return "1-session return"
+        numeric ma_7 "7-session SMA"
+        numeric ma_20 "20-session SMA"
+        numeric ma_50 "50-session SMA"
+        numeric avg_volume_7d "trailing 7-session average"
+        numeric volume_ratio "volume / avg_volume_7d"
+        numeric cumulative_return "growth from first close"
+        numeric volatility_20d "20-session return std"
+        numeric max_drawdown "worst peak-to-trough decline"
+        timestamp loaded_at "last upsert time"
     }
+
     PIPELINE_RUNS {
-        serial id PK
-        timestamp start_time
-        timestamp end_time
-        varchar status
-        int symbols_processed
-        int rows_inserted
-        numeric duration_seconds
-        text error_message
+        serial id PK "primary key"
+        timestamp start_time "run start"
+        timestamp end_time "NULL while running"
+        varchar status "running | success | failed"
+        int symbols_processed "symbols in this batch"
+        int rows_inserted "new raw rows"
+        numeric duration_seconds "recorded runtime"
+        text error_message "failure detail"
     }
-    RAW_MARKET_DATA ||--o| TRANSFORMED_MARKET_DATA : "0..1 derived row per symbol + trade_date"
+
+    RAW_MARKET_DATA ||--|| TRANSFORMED_MARKET_DATA : "one transformed row per symbol + session"

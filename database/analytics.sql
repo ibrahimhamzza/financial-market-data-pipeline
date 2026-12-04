@@ -192,7 +192,10 @@ SELECT
     end_time,
     status,
     rows_inserted,
-    ROUND(EXTRACT(EPOCH FROM (end_time - start_time))::numeric, 2) AS duration_s,
+    -- duration_seconds is the application-recorded runtime. A stale run closed
+    -- days later has no meaningful duration, so it stays NULL instead of
+    -- reporting the wall-clock gap since it started.
+    ROUND(duration_seconds::numeric, 2) AS duration_s,
     ROUND(AVG(rows_inserted) OVER (
         ORDER BY start_time
         ROWS BETWEEN 4 PRECEDING AND CURRENT ROW

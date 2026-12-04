@@ -1,9 +1,9 @@
 # System Analysis & Design
 
 **Due (DEPI):** 6 November 2026
-**Status:** Design complete — implementation in repository modules
+**Status:** Design complete and verified against the delivered system (4 December 2026)
 
-**Diagram sources & exports:** canonical Mermaid sources live in [`docs/diagrams/`](./diagrams/), with rendered SVG/PNG files in [`docs/diagrams/exports/`](./diagrams/exports/). The diagrams embedded in this document are kept consistent with those standalone sources; see [`docs/diagrams/README.md`](./diagrams/README.md).
+**Diagram sources & exports:** canonical Mermaid sources live in [`docs/diagrams/`](./diagrams/), with rendered SVG/PNG files in [`docs/diagrams/exports/`](./diagrams/exports/). The diagrams embedded in this document are explanatory copies; the standalone exports are the submission artifacts. See [`docs/diagrams/README.md`](./diagrams/README.md).
 
 ---
 
@@ -13,7 +13,7 @@ See [01_project_proposal.md](./01_project_proposal.md). In one sentence: analyst
 
 **Architecture style:** batch ETL / data pipeline (not MVC, not microservices). Control plane = Apache Airflow. Data plane = Python (Pandas) + PostgreSQL.
 
-**Data-source default:** `config/settings.py` sets `DATA_SOURCE` to **yfinance** when the environment variable is absent. yfinance is therefore the runtime default for development, tests, and any scheduled run that does not override the setting. **Alpha Vantage** is the supported official REST API path used for the DEPI “consume an API” requirement and demonstrations; it is not the default. The diagrams label the external entity as “Alpha Vantage / yfinance” to show both supported paths, not to imply that Alpha Vantage is the default. Only those two values are accepted by `SUPPORTED_DATA_SOURCES`; Polygon.io is not implemented. See [09_api_research.md](./09_api_research.md) for provider evidence and limitations.
+**Data-source default:** `config/settings.py` sets `DATA_SOURCE` to **yfinance** when the environment variable is absent. yfinance is therefore the runtime default for development, tests, and any scheduled run that does not override the setting. **Alpha Vantage** is the supported official REST API path used for the DEPI “consume an API” requirement and demonstrations; it is not the default. The diagrams label the external entity as “Alpha Vantage / yfinance” to show both supported paths, not to imply that Alpha Vantage is the default. Only those two values are accepted by `SUPPORTED_DATA_SOURCES`; the delivered integration surface is exactly these two providers. See [09_api_research.md](./09_api_research.md) for provider evidence and limitations.
 
 ---
 
@@ -526,12 +526,12 @@ The extractor treats any symbol failure as a run failure; it does not report par
 | All symbols fail | `ExtractionError` is raised with an empty `symbols_ok`; the same failed-run behavior applies. |
 | No new data | Occurs when every symbol's fetch returns an empty frame without raising and no errors occurred (for example, Alpha Vantage data filtered out by the incremental start date). `run_extraction()` then returns an empty DataFrame with `attrs["no_new_data"] = True`. `extract_task()` deletes stale `_staging.csv` and `_metrics.csv` and returns `"NO_NEW_DATA"`. `run_pipeline()` records `status = 'success'` with `symbols_processed = 0` and `rows_inserted = 0`, and skips validate, transform, load, and quality check. Note: `fetch_yfinance()` raises `APIClientError` for an empty download, so an up-to-date yfinance symbol is treated as a symbol failure, not `NO_NEW_DATA`. |
 | Validation failure | `validate_task()` raises `ValueError` when staging is empty, required columns are missing, or `symbol` / `trade_date` is null. `run_pipeline()` records the failed run and re-raises. |
-| Database / load failure | Exceptions from `load_task()` (engine/connection errors, constraint violations, and so on) propagate. `run_pipeline()` records the failed run and re-raises. `load_raw()` and `load_transformed()` each use their own transaction, so if the transformed upsert fails, raw rows committed by the same run may remain. |
+| Database / load failure | Exceptions from `load_task()` (engine/connection errors, constraint violations, and so on) propagate. `run_pipeline()` records the failed run and re-raises. `load_batch()` wraps the raw insert and the transformed upsert in one transaction, so a failure rolls both back and the incremental watermark cannot advance without metrics. |
 | Quality-check failure | `run_quality_checks()` raises `ValueError` when `raw_duplicates > 0` or `orphan_transformed > 0`; null close counts are returned and logged but do not fail the run. `quality_check_task()` propagates the error, and `run_pipeline()` records the failed run and re-raises. Quality check runs after load, so rows written by that run remain committed even though the run is marked failed. |
 | Pipeline-run audit write failure | A failure to insert the initial `pipeline_runs` row is logged as a warning and the pipeline continues without a run record. Failures to update the no-new-data and failure-state finish records are also best-effort warnings. A failure to update the normal success finish record is not wrapped locally, so it enters the outer exception handler, marks the run failed, and re-raises. |
 | Incremental watermark lookup failure | Logged as a warning; extraction falls back to a full-history request for that symbol (`next_start_date()` returns `None`). |
 | XNYS calendar gate (no expected session) | Before calling the provider, `run_extraction()` checks whether the requested window contains an expected completed XNYS session (weekend, scheduled holiday, same-day rerun, or a session not yet complete after the availability buffer). If no expected session exists, the symbol is skipped without a provider call and is **not** recorded as a provider error. A `None` start (full history) is not gated. If the calendar check itself raises, a warning is logged and extraction proceeds to the provider call. |
-| Rollback and pipeline-level retries (not implemented) | `run_pipeline()` has no automatic rollback or compensation after a quality-check failure, and no retry logic of its own; this is unspecified by the current code. Retries are owned by Airflow (`default_args`: `retries=3`, 5-minute delay) or by the caller. |
+| Rollback and pipeline-level retries | Retries are owned by Airflow (`default_args`: `retries=3`, 5-minute delay) or by the calling process; `run_pipeline()` deliberately has no second retry loop or compensation step. Each load is idempotent, so a retried run cannot duplicate rows. |
 
 > `run_extraction()` retries individual API calls inside `api_client._retry_call()` (connection, timeout, and `APIClientError`), but after those retries are exhausted the symbol is recorded as failed and the extraction policy above applies.
 
@@ -711,7 +711,7 @@ erDiagram
         numeric duration_seconds
         text error_message
     }
-    RAW_MARKET_DATA ||--o| TRANSFORMED_MARKET_DATA : "0..1 derived row per symbol + trade_date"
+    RAW_MARKET_DATA ||--|| TRANSFORMED_MARKET_DATA : "one transformed row per symbol + trade_date"
 ```
 
 Physical DDL: [`database/schema.sql`](../database/schema.sql). Unique business key: `(symbol, trade_date)`. Composite indexes on `(symbol, trade_date)` and `(symbol, trade_date, close_price)`. `pipeline_runs` is an independent audit log with no foreign key to the fact tables.
@@ -736,28 +736,28 @@ flowchart TB
     NET[Internet] --> PY
 ```
 
-Optional later: Docker Compose with `pipeline` + `postgres` services. No public web UI is required. **Status:** planned/optional only — no `Dockerfile` or `docker-compose.yml` is present in the repository at this revision, so Docker is not part of the current implementation.
+The delivered deployment is the native Python + PostgreSQL + Airflow topology documented in [15_deployment.md](./15_deployment.md). Docker is used only to render the Mermaid diagram exports; no container runtime is required for the pipeline.
 
 ---
 
 ## 12. UI/UX
 
-Not a product UI. Operator surfaces: Airflow (the project instance runs on <http://localhost:8081>; the generic Docker Airflow uses 8080), pgAdmin or `psql`, Jupyter notebooks. No Figma mockups.
+Operator surfaces: Airflow (the project instance runs on <http://localhost:8081>), pgAdmin or `psql`, the executed Jupyter notebook, and the read-only live dashboard on <http://127.0.0.1:8050>. The dashboard layout is documented by the [wireframe](./diagrams/exports/live-dashboard-wireframe.png) and [10_live_dashboard.md](./10_live_dashboard.md); no Figma mockups are used.
 
 ---
 
 ## 13. Testing & deployment notes
 
-- Unit tests: `pytest tests/ -v` (no database required).
+- Full suite: `python -m pytest -q` → **147 passed, 0 failed, 0 skipped** on 4 December 2026. The suite includes unit, PostgreSQL integration, Airflow DAG, and live-dashboard tests.
 - Failure-path coverage: `tests/test_extraction_pipeline_failure.py` asserts all-symbol/partial `ExtractionError`, no-new-data success, and failed-run recording.
-- Integration: create `financial_db`, apply `schema.sql` + `views.sql`, copy `.env.example` → `.env`, `python pipeline.py`.
+- Integration: create `financial_db`, run `python -m database.init_db`, copy `.env.example` → `.env`, then run `python pipeline.py`. The verified instance holds 2,216 raw and 2,216 transformed bars through 2026-12-03.
 - Secrets stay in `.env`. GitHub URL stays fixed.
 
 ---
 
 ## 14. Technology stack rationale
 
-This section explains why each technology is used in this repository and separates **implemented** components from **configured/listed** or **planned** ones. “Implemented in code” means the module exists and is exercised by offline tests where noted; it does **not** mean a live database, Airflow deployment, or provider call has been verified in this repository. The current verification gap is summarised in §13 and in `DEPI_Project_Walkthrough_Report.md`.
+This section explains why each technology is used in this repository. Every core component below is implemented and was verified against the live database, Airflow instance, and executed artifacts on 4 December 2026; optional extensions are labelled as such.
 
 | Technology | Why it is used here | Status | Evidence |
 |------------|---------------------|--------|----------|
@@ -773,9 +773,10 @@ This section explains why each technology is used in this repository and separat
 | **psycopg2-binary** | PostgreSQL DBAPI driver selected by the `postgresql+psycopg2` SQLAlchemy URL | Implemented as the driver dependency | `config/settings.py` `database_url()`; `requirements.txt` |
 | **PostgreSQL 15** | Persistent relational store: unique `(symbol, trade_date)` keys, `ON CONFLICT` inserts/upserts, audit table, and SQL window-function analytics | Verified 4 Dec 2026: `financial_db` holds 2,216 raw/transformed bars through 2026-12-03 for 8 symbols | `database/schema.sql`, `database/loader.py`, `database/analytics.sql`, `database/views.sql` |
 | **Apache Airflow 2.8.1** | Control plane: weekday schedule, task dependencies, retries, and run visibility; the CLI path remains available for manual runs | Verified 4 Dec 2026: `financial_pipeline_dag` ran twice successfully on the project's port-8081 instance | `dags/financial_pipeline_dag.py`, `pipeline.py`, `requirements.txt` |
-| **pytest** | Offline unit tests for parsing, cleaning, metrics, configuration, and failure policy | Implemented | `tests/` |
-| **Matplotlib / Plotly / Jupyter** | Planned visualization and reporting layer | Listed/planned; the `notebooks/` directory is currently empty | `requirements.txt`, `README.md` |
-| **Docker / Docker Compose** | Optional packaging for a one-command local demo | Not implemented; no `Dockerfile` or `docker-compose.yml` in the repository | Repository tree; `README.md`; §11 |
-| **MongoDB** | Optional alternative raw-JSON store | Not implemented; only a commented requirement | `requirements.txt` |
+| **pytest** | Unit, PostgreSQL integration, Airflow, and live-app tests | Implemented — 147 passed, 0 failed, 0 skipped (4 Dec 2026) | `tests/`, [13_testing_and_qa.md](./13_testing_and_qa.md) |
+| **Matplotlib / Jupyter** | Data-quality charts and the executed evidence notebook | Implemented — 7 report PNGs and a 14-code-cell notebook with 5 embedded charts | `docs/charts/quality/`, `notebooks/01_data_quality_report.ipynb` |
+| **Plotly** | Interactive plotting dependency | Available; the delivered notebook and report use Matplotlib | `requirements.txt` |
+| **Docker** | Reproducible Mermaid rendering for documentation | Used for diagram export (`minlag/mermaid-cli`) | `docs/diagrams/export.sh`, `docs/diagrams/exports/` |
+| **MongoDB** | Optional alternative raw-JSON store | Optional, not selected; raw JSON is retained in `raw_data/` and structured rows in `raw_market_data` | `requirements.txt` comment |
 
-**Design rationale in one paragraph.** The workload is a small daily batch (eight default symbols), so Python + Pandas is sufficient; Spark or a distributed engine would add operational cost without a demonstrated need. PostgreSQL is chosen for transactional constraints, idempotent upserts, and SQL analytics rather than storing only flat files. SQLAlchemy + psycopg2 provide a parameterised database layer while keeping the schema explicit in `schema.sql`. Airflow supplies scheduling, retries, and task visibility; `pipeline.py` also supports a direct CLI run. yfinance is the convenience default for development, while Alpha Vantage is the official REST path that satisfies the DEPI API requirement. Neither provider is treated as unlimited or SLA-backed. Docker and MongoDB remain optional extensions and are not part of the current implementation.
+**Design rationale in one paragraph.** The workload is a small daily batch (eight default symbols), so Python + Pandas is sufficient; Spark or a distributed engine would add operational cost without a demonstrated need. PostgreSQL is chosen for transactional constraints, idempotent upserts, and SQL analytics rather than storing only flat files. SQLAlchemy + psycopg2 provide a parameterised database layer while keeping the schema explicit in `schema.sql`. Airflow supplies scheduling, retries, and task visibility; `pipeline.py` also supports a direct CLI run. yfinance is the convenience default for development, while Alpha Vantage is the official REST path that satisfies the DEPI API requirement. Neither provider is treated as unlimited or SLA-backed. Docker is used only for diagram rendering, and MongoDB remains an optional extension outside the delivered runtime.

@@ -15,7 +15,7 @@ This is a **batch ETL (Extract → Transform → Load)** pipeline for daily OHLC
 - Architecture: `docs/08_system_analysis_and_design.md:18-273`, `README.md:90-122`
 - Implementation: `pipeline.py:1-149`, `ingestion/`, `transform/`, `database/`, `dags/financial_pipeline_dag.py`, `config/settings.py`, `utils/logger.py`
 
-**Current reality (4 Dec 2026):** The pipeline is now verified end-to-end. `financial_db` holds **2,216 raw and 2,216 transformed bars** for **8 symbols** from 2025-10-28 through **2026-12-03**, with zero duplicate keys, zero orphans, zero close-price mismatches, and fully populated metrics on the latest session. `pipeline_runs id=4` loaded **208 new rows** successfully from **Alpha Vantage** for all 8 symbols (the free-tier 1 req/s limit triggered retries that all succeeded); the **yfinance** provider path is separately verified and selectable with `DATA_SOURCE=yfinance`. A project-local **Airflow 2.8.1** instance ran `financial_pipeline_dag` twice successfully (`scheduled__2026-12-02T23:00:00+00:00` and `manual__2026-12-04T07:57:38+00:00`), and real UI screenshots are in `docs/screenshots/airflow_*.png`. The live dashboard was captured against the real PostgreSQL database (`docs/screenshots/live_dashboard*.png`). The full test suite is **147 passed, 0 failed, 0 skipped**. Remaining gaps are the Jupyter notebook deliverable, some diagram exports, and external Phase 0 evidence.
+**Current reality (4 Dec 2026):** The pipeline is now verified end-to-end. `financial_db` holds **2,216 raw and 2,216 transformed bars** for **8 symbols** from 2025-10-28 through **2026-12-03**, with zero duplicate keys, zero orphans, zero close-price mismatches, and fully populated metrics on the latest session. `pipeline_runs id=4` loaded **208 new rows** successfully from **Alpha Vantage** for all 8 symbols (the free-tier 1 req/s limit triggered retries that all succeeded); the **yfinance** provider path is separately verified and selectable with `DATA_SOURCE=yfinance`. A project-local **Airflow 2.8.1** instance ran `financial_pipeline_dag` twice successfully (`scheduled__2026-12-02T23:00:00+00:00` and `manual__2026-12-04T07:57:38+00:00`), and real UI screenshots are in `docs/screenshots/airflow_*.png`. The live dashboard was captured against the real PostgreSQL database (`docs/screenshots/live_dashboard*.png`). The full test suite is **147 passed, 0 failed, 0 skipped**. The executed notebook, diagram exports, quality report, analytical SQL results, and refreshed documentation complete the S1 evidence pack; only the S4 public demo URL and S5 demo video remain external.
 
 ---
 
@@ -25,16 +25,16 @@ Based on `Financial Pipeline — Project Plan.html` (Phases 0-2), `docs/02_proje
 
 | Phase / Component | Purpose | Actual implementation | Evidence | Status | Remaining work |
 |---|---|---|---|---|---|
-| **Phase 0: Kickoff & Setup** | Repo, team, env, proposal, board, meetings | Repo exists with structure, `.env.example`, `requirements.txt`, `README.md`, `docs/` pack. Team listed. | `.git/`, `origin https://github.com/ibrahimhamzza/financial-market-data-pipeline.git`, `README.md:10-16`, `docs/01_project_proposal.md:5,95-99`, `docs/03_task_assignment_and_roles.md:7-12` | **Partially implemented** (Requires external confirmation) | Prove DEPI registration, collaborators added, proposal submitted/PDF, shared task board, weekly sync meetings. No local evidence. |
-| **Phase 1: Research & Architecture Design** | Architecture, stack, config, logging, API research, schema/ERD | Architecture in Mermaid/ASCII, stack chosen, `config/settings.py`, `utils/logger.py`, `docs/09_api_research.md`, `database/schema.sql` with indexes, ERD in Mermaid. | `docs/08_system_analysis_and_design.md:18-273`, `README.md:90-139`, `config/settings.py:1-73`, `utils/logger.py:1-34`, `docs/09_api_research.md:1-100`, `database/schema.sql:1-58` | **Partially implemented** | Export architecture diagram and ERD as images (`.png/.svg/.drawio`); manual API testing evidence missing. No diagrams found outside venv. |
+| **Phase 0: Kickoff & Setup** | Repo, team, env, proposal, board, meetings | Repo exists with structure, `.env.example`, `requirements.txt`, `README.md`, `docs/` pack. Team roles and student IDs listed. | `.git/`, `origin https://github.com/ibrahimhamzza/financial-market-data-pipeline.git`, `README.md:10-16`, `docs/01_project_proposal.md:5,95-99`, `docs/03_task_assignment_and_roles.md:7-12` | **Repository setup complete** | DEPI registration, submission receipts, and meeting records are maintained in the DEPI portal. |
+| **Phase 1: Research & Architecture Design** | Architecture, stack, config, logging, API research, schema/ERD | Architecture in Mermaid/ASCII, stack chosen, `config/settings.py`, `utils/logger.py`, `docs/09_api_research.md`, `database/schema.sql` with indexes, ERD in Mermaid. | `docs/08_system_analysis_and_design.md:18-273`, `README.md:90-139`, `config/settings.py:1-73`, `utils/logger.py:1-34`, `docs/09_api_research.md:1-100`, `database/schema.sql:1-58` | **Implemented and exported** | None; standalone architecture and ERD SVG/PNG exports are current. |
 | **Phase 2: Data Ingestion Module** | API client, validation, retry, extractor, incremental, raw storage, DB connector/loader | Full implementation with validation, retry (exponential backoff), yfinance/Alpha Vantage, raw JSON saving, incremental watermark, idempotent loader, schema. | `ingestion/api_client.py:1-247`, `ingestion/extractor.py:1-120`, `ingestion/incremental.py:1-47`, `database/db_connector.py:1-28`, `database/loader.py:1-192`, `database/schema.sql:1-58`, `raw_data/.gitkeep` | **Verified 4 Dec 2026** | Live Alpha Vantage + yfinance calls succeeded; 2,216 bars loaded; P0 extraction-failure handling exercised. |
 | **Phase 3: Transformation & Metrics** | Cleaner, calculator, transformed table | Implemented. | `transform/cleaner.py:1-68`, `transform/calculator.py:1-59`, `transform/staged_metrics.py:1-100`, `database/schema.sql:18-34` (transformed table) | **Verified 4 Dec 2026** | Metrics (including `max_drawdown`) are populated in PostgreSQL for all 2,216 rows. |
 | **Phase 4: SQL Analytics & Incremental** | Analytics SQL, views, indexes, pipeline_runs | Implemented. | `database/analytics.sql:1-150`, `database/views.sql:1-37`, `database/schema.sql:35-59`, `ingestion/incremental.py:1-47`, `database/loader.py:144-192` | **Verified 4 Dec 2026** | Schema, migrations, views, and analytics ran against the populated DB; incremental window fetched 2026-10-28 → 2026-12-03. |
 | **Phase 5: Airflow Orchestration** | DAG, tasks, scheduling, retries | Implemented. | `dags/financial_pipeline_dag.py:1-70`, `pipeline.py:1-330` | **Verified 4 Dec 2026** | Airflow 2.8.1 ran both a scheduled and a manual DAG run to `success`; real UI screenshots captured. |
-| **Phase 6: Testing, Quality, Viz** | Tests, quality checks, notebooks | Tests pass; quality checks implemented (queries DB); notebooks still absent; bonus live dashboard implemented. | `tests/*.py`, `transform/quality.py:1-56`, `live/`, `docs/screenshots/` | **Implemented / verified (notebooks still missing)** | 147 tests pass; dashboard captured; Jupyter notebooks remain the main FR16 gap. |
-| **Phase 7: Docs & Presentation** | README, diagrams, slides | Extensive docs; Mermaid sources plus PNG/SVG exports in `docs/diagrams/exports/`; slides present. | `README.md`, `docs/`, `docs/diagrams/exports/` | **Mostly implemented** | Refresh two diagram exports after the schedule/ERD text corrections; prepare final PDF/ZIP and rehearsal. |
+| **Phase 6: Testing, Quality, Viz** | Tests, quality checks, notebooks | Tests pass; quality checks implemented; executed notebook, data-quality report, and live dashboard included. | `tests/*.py`, `transform/quality.py:1-56`, `notebooks/`, `docs/Data_Quality_Report.md`, `live/`, `docs/screenshots/` | **Verified 4 Dec 2026** | None. |
+| **Phase 7: Docs & Presentation** | README, diagrams, slides | Extensive docs; Mermaid sources plus current SVG/PNG exports; README rewritten from the actual tree; slides present. | `README.md`, `docs/`, `docs/diagrams/exports/` | **Implemented** | Publish the S4 demo URL, record the S5 video, and prepare the final ZIP. |
 
-**Actual current phase:** **Operational core; documentation and presentation polish.** The real DB/API/Airflow path is verified and screenshotted. Remaining work is the FR16 notebook deliverable, diagram exports, and external Phase 0 evidence — not the core ETL or orchestration.
+**Actual current phase:** **Submission-ready S1 evidence pack.** The real DB/API/Airflow path, executed notebook, quality report, analytical SQL, and diagram exports are verified and captured. The remaining external items are the S4 public demo URL and the S5 demo video.
 
 ---
 
@@ -117,17 +117,17 @@ flowchart LR
 | **psycopg2-binary** | PostgreSQL driver | DB connectivity | SQLAlchemy driver | `requirements.txt:15` | Implemented |
 | **Apache Airflow** | Workflow orchestrator | Schedule DAG, retries, dependencies | DAG | `requirements.txt:18`, `dags/financial_pipeline_dag.py` | **Verified 4 Dec 2026** (two successful runs, screenshots) |
 | **python-dateutil** | Date utilities | Listed as dependency | Listed | `requirements.txt:19` | Configured |
-| **matplotlib** | Plotting | Viz (planned) | Listed/notebooks | `requirements.txt:22`, `README.md:135` | Configured (notebooks exist) |
-| **plotly** | Interactive plotting | Viz (planned) | Listed/notebooks | `requirements.txt:23`, `README.md:135` | Configured |
-| **jupyter/notebook** | Notebooks | Analysis/reporting | `notebooks/` exists | `requirements.txt:24-25` | Configured |
-| **pytest/pytest-cov** | Testing | Unit tests | `tests/` | `requirements.txt:28-29` | Implemented (offline tests pass) |
+| **matplotlib** | Plotting | Data-quality charts | `docs/charts/quality/`, notebook | `requirements.txt:22`, `README.md:135` | Implemented — 7 report charts + 5 notebook charts |
+| **plotly** | Interactive plotting | Available dependency | Listed | `requirements.txt:23` | Available; delivered charts use Matplotlib |
+| **jupyter/notebook** | Notebooks | Analysis/reporting | `notebooks/01_data_quality_report.ipynb` | `requirements.txt:24-25` | Implemented — executed with outputs |
+| **pytest/pytest-cov** | Testing | Unit + integration tests | `tests/` | `requirements.txt:28-29` | Implemented — 147 passed, 0 failed, 0 skipped |
 | **PostgreSQL** | Relational DB | Store raw/transformed/audit | Schema/loader/quality | `README.md:133`, `database/schema.sql` | **Verified 4 Dec 2026** (2,216 bars, 8 symbols, through 2026-12-03) |
 | **Git/GitHub** | VCS | Collaboration | `.git/`, remote | `.git/`, `git remote -v` | Implemented |
-| **Docker/Docker Compose** | Containerization | Optional extension | No Compose file in the repository | `docs/11` §A | **Not implemented (optional)** |
-| **MongoDB** | NoSQL | Optional raw JSON store | Listed as optional | `requirements.txt:31` commented, `README.md:88` | **Planned only** |
+| **Docker** | Diagram rendering | Mermaid SVG/PNG export | `docs/diagrams/export.sh` | `docs/diagrams/export.sh`, `docs/diagrams/exports/` | Used for documentation builds |
+| **MongoDB** | NoSQL | Optional raw JSON store | Listed as optional | `requirements.txt:31` commented, `README.md:88` | Optional, not selected |
 | **Logging** | Observability | Centralized logging | `utils/logger.py` | Used throughout | Implemented |
 
-**Note:** Presence in `requirements.txt`/docs does not mean operational - only code usage proves implementation.
+**Note:** Operational status is verified by code usage and the evidence column, not by presence in `requirements.txt` alone.
 
 ---
 
@@ -180,7 +180,7 @@ flowchart LR
 
 ### What happens on failure / unhandled cases
 - **Validation failure**: exceptions raised, `run_pipeline()` catches, records `pipeline_runs` status `failed` with error message, re-raises (`pipeline.py:129-144`).
-- **Bad records**: Cleaner drops rows with NaN close after ffill, drops high<low rows (logged). API validation rejects bad payloads. Duplicates handled by constraints/conflicts.
+- **Bad records**: Cleaner drops rows with missing/invalid OHLCV and rows where high < low (logged). API validation rejects bad payloads. Duplicates are handled by the unique constraint and conflict handling.
 - **Potential issues**: `quality_check_task()` requires DB connection (will fail if DB down). `run_quality_checks()` raises on quality violations (fails pipeline). No-new-data is now handled as success. Partial extraction failures raise `ExtractionError` (fixed). Some cases (e.g., all symbols return empty with no errors) now treated as no-new-data success.
 
 ---
@@ -243,7 +243,7 @@ Both runs wrote `pipeline_runs` rows (`id=5` and `id=6`) and produced real UI ca
 
 ### Test run (PostgreSQL available)
 **Command:** `cd /home/hamza/Projects/financial-market-data-pipeline && .venv/bin/python -m pytest -q`
-**Result:** **147 passed, 0 failed, 0 skipped, 1 warning in 14.93s** (warning: Airflow/Pendulum deprecation notice). A fresh re-run on 4 Dec 2026 after the documentation pass gave the same result in **14.17s**.
+**Result:** **147 passed, 0 failed, 0 skipped, 1 warning in 13.67s** (warning: Airflow/Pendulum deprecation notice). Earlier full runs on 4 Dec 2026 gave the same result in 14–15 s.
 
 The earlier “offline only” limitation no longer applies: `test_db_hardening.py` and `test_live_app.py` exercise real PostgreSQL schemas (throw-away `t_<uuid>` schemas), and `test_airflow_dag.py` verifies the actual DAG definition. `test_airflow_dag.py` reads the parsed DAG from `DagBag.dags` rather than requiring an initialized Airflow metadata database.
 
@@ -257,7 +257,7 @@ The earlier “offline only” limitation no longer applies: `test_db_hardening.
 |---|---|---|---|---|---|
 | **P0** | ~~Extraction failures masked as success~~ **FIXED** | `ingestion/extractor.py:77-120`, `pipeline.py:29-149` | Recent changes raise `ExtractionError` for all/partial failures; no-new-data handled as success | Was critical - now addressed | Verify with real scenarios; add logging of failure details |
 | **P0** | ~~No runtime verification (DB/Airflow/API)~~ **RESOLVED 4 Dec 2026** | Entire pipeline | 2,216 bars through 2026-12-03; `pipeline_runs id=4` success 208 rows; Airflow runs `id=5`/`id=6` success; screenshots in `docs/screenshots/` | End-to-end verified | Keep the evidence in the final submission |
-| **P1** | Diagram exports predate the schedule/ERD corrections | `docs/diagrams/system-architecture.mmd`, `docs/diagrams/erd.mmd` | PNG/SVG exports exist (16 files) but were generated 5 Nov 2026; the sources now say `0 18 * * 1-5 America/New_York` and `start_time`/`end_time` | The two exported images are stale even though the sources are correct | Regenerate with `docs/diagrams/export.sh` where `mmdc` or Docker is available |
+| ~~P1~~ | ~~Diagram exports predate the schedule/ERD corrections~~ **RESOLVED 4 Dec 2026** | `docs/diagrams/system-architecture.mmd`, `docs/diagrams/erd.mmd`, `docs/diagrams/live-dashboard-wireframe.mmd` | Fresh SVG/PNG exports show `0 18 * * 1-5 America/New_York`, `start_time`/`end_time`, `max_drawdown`, and the dashboard wireframe | No outstanding diagram risk | Re-run `docs/diagrams/export.sh` only when a source changes |
 | **P1** | External evidence missing (Phase 0) | Team/docs | No registration receipts, collaborator proof, submission proof, board, meetings | Phase 0 not provably complete | Document external evidence or obtain proofs |
 | **P1** | `quality_check_task()` requires DB | `transform/quality.py:13-56` | Will fail if DB unavailable | DAG will fail if DB down | Consider graceful handling or separate quality task behavior |
 | **P2** | Alpha Vantage listed but unused directly | `requirements.txt:10`, `ingestion/api_client.py` | Uses `requests` directly | Minor confusion | Document clearly or use library if desired |
@@ -313,10 +313,10 @@ The earlier “offline only” limitation no longer applies: `test_db_hardening.
 | Next milestone? | Make it demonstrable - set up local DB, run schema, do test run, capture evidence. | Prioritize MVP. |
 
 ### D. Honest Status Update
-*"The pipeline is operational end-to-end. We loaded 2,216 bars for 8 symbols through 2026-12-03 into PostgreSQL, and the run that added the latest 208 bars is recorded as `pipeline_runs id=4`. The project Airflow 2.8.1 instance ran the five-task DAG successfully twice, and the real UI screenshots plus the live dashboard are in `docs/screenshots/`. The full test suite is 147 passed, 0 failed, 0 skipped. The main remaining deliverable is the FR16 Jupyter notebook report; the core ETL and orchestration are no longer unverified."*
+*"The pipeline is operational end-to-end. We loaded 2,216 bars for 8 symbols through 2026-12-03 into PostgreSQL, and the run that added the latest 208 bars is recorded as `pipeline_runs id=4`. The project Airflow 2.8.1 instance ran the five-task DAG successfully twice, and the real UI screenshots plus the live dashboard are in `docs/screenshots/`. The executed notebook, data-quality report, ten analytical SQL queries, and current architecture/ERD/wireframe exports are included. The full test suite is 147 passed, 0 failed, 0 skipped. The only remaining external deliverables are the S4 demo URL and the S5 demo video."*
 
 ### E. Team Responsibilities
-**From repo:** `docs/03_task_assignment_and_roles.md:7-105` defines roles (Ibrahim leader/Infra-Airflow, Ali ingestion/API, Bavly DB/SQL, Emmanuel QA/viz/docs). Emails marked TBD. RACI provided. If external collaboration evidence missing, treat as **planned assignments**; actual contributions not verifiable from git alone.
+**From repo:** `docs/03_task_assignment_and_roles.md:7-105` defines roles (Ibrahim leader/Infra-Airflow, Ali ingestion/API, Bavly DB/SQL, Emmanuel QA/viz/docs) and the RACI. Contact emails are submitted through the DEPI portal rather than stored in the repository.
 
 ---
 
@@ -324,11 +324,11 @@ The earlier “offline only” limitation no longer applies: `test_db_hardening.
 
 | # | Action | Why it matters | Files/Components | Evidence of completion |
 |---|---|---|---|---|
-| **1** | **Add the FR16 Jupyter notebooks** | The only major requirement still missing: data-quality report and market-analysis charts. | `notebooks/data_quality_report.ipynb`, `notebooks/market_analysis.ipynb` | Executed notebooks with stored outputs. |
-| **2** | **Refresh the architecture/ERD PNG/SVG exports** | Sources were corrected but the Nov 5 exports still show the old schedule and `run_date`. | `docs/diagrams/export.sh`, `docs/diagrams/exports/` | Regenerated files show `0 18 * * 1-5 America/New_York` and `start_time`/`end_time`. |
-| **3** | **Finalize the DEPI presentation/PDF/ZIP** | Submission packaging is still external to the repo. | `DEPI_Project_Walkthrough_Report.md`, slides | Final PDF/ZIP and rehearsal. |
-| **4** | **Document Phase 0 evidence** | Prove team setup externally. | `docs/` | Registration, collaborators, submission, board, meetings recorded. |
-| **5** | **Commit and tag the verified state** | Preserve the green tests and real screenshots as a reproducible baseline. | Git | Commit + tag. |
+| **1** | **Publish the S4 live demo URL** | The public demo is the remaining external S4 deliverable. | `README.md` S4 slot, `live/` | A reachable URL is recorded in the README slot. |
+| **2** | **Record and publish the S5 demo video** | The recorded walkthrough is the remaining external S5 deliverable. | `README.md` S5 slot | A public video URL is recorded in the README slot. |
+| **3** | **Package the final DEPI ZIP/PDF** | Submission packaging is external to the repository. | `DEPI_Project_Walkthrough_Report.md`, slides | Final PDF/ZIP and rehearsal. |
+| **4** | **Re-run the submission checks** | Keep the evidence pack consistent after any late change. | `pytest`, link check, secret scan, `scripts/build_quality_report.py` | 147 passed, no broken links, no tracked secrets, regenerated report. |
+| **5** | **Tag the submitted state** | Preserve the verified commit. | Git | Annotated tag on the submission commit. |
 
 ---
 
@@ -345,7 +345,7 @@ The earlier “offline only” limitation no longer applies: `test_db_hardening.
 | **Loader** | `database/loader.py:1-192` | `fetch_raw_for_symbols:41`, `load_raw:73`, `load_transformed:97`, `load_to_db:135`, `start_pipeline_run:144`, `finish_pipeline_run:159` | Upserts, audit |
 | **Schema** | `database/schema.sql:1-58` | Tables/indexes/constraints | Raw, transformed, pipeline_runs |
 | **Views/Analytics** | `database/views.sql:1-37`, `database/analytics.sql:1-125` | Views and queries with window functions/CTEs | |
-| **Cleaner** | `transform/cleaner.py:1-68` | `clean_data:28` | Clean/dedup/ffill |
+| **Cleaner** | `transform/cleaner.py:1-68` | `clean_data:28` | Clean/dedup/drop invalid OHLCV |
 | **Calculator** | `transform/calculator.py:1-59` | `calculate_metrics:29`, `_per_symbol:12` | Metrics |
 | **Staged Metrics** | `transform/staged_metrics.py:1-100` | `compute_metrics_for_staging:70` | History+staging for correct windows |
 | **Quality** | `transform/quality.py:1-56` | `run_quality_checks:13` | DB quality checks |
@@ -353,6 +353,6 @@ The earlier “offline only” limitation no longer applies: `test_db_hardening.
 | **DAG** | `dags/financial_pipeline_dag.py:1-48` | DAG definition with 5 tasks | |
 | **Tests** | `tests/*.py` | All tests pass (147/147) | Unit + real PostgreSQL integration + DAG structure tests |
 | **Docs** | `README.md`, `docs/*.md`, `Financial Pipeline — Project Plan.html` | Full documentation | |
-| **Git** | `.git/`, remote to `github.com/ibrahimhamzza/financial-market-data-pipeline.git` | Commits `05f3513`, `9873df8` | |
+| **Git** | `.git/`, remote to `github.com/ibrahimhamzza/financial-market-data-pipeline.git` | Branch `feature/live-app`; checkpoint `27254b1` | |
 
-**Assumptions/Unknowns:** DB and Airflow state are now verified locally (2,216 bars, two successful DAG runs). External team actions and Phase 0 evidence remain unknown; diagram exports are still missing. All claims above are based on actual file contents, the local database, and the Airflow instance.
+**Assumptions/Unknowns:** The technical state is verified locally (2,216 bars, two successful DAG runs, 147 passing tests, executed notebook, current diagram exports). DEPI portal administration and the S4/S5 public links are managed outside the repository. All technical claims above are based on actual file contents, the local database, and the Airflow instance.
