@@ -38,7 +38,7 @@ Without an automated pipeline, the work is manual (download, clean, recalculate 
 - Airflow DAG scheduled on weekdays after US market close (`0 18 * * 1-5` in `America/New_York`, i.e. 6 PM Eastern).
 - Unit tests, SQL analytics, Jupyter visualizations, project documentation.
 
-**Out of scope**
+**Boundaries**
 
 - Real-time tick data or trading/order execution.
 - A public web/mobile product or Figma consumer UI.
