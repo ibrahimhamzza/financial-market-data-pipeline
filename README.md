@@ -355,7 +355,6 @@ transaction** and only executes `SELECT` statements.
 ### Public demo and video
 
 - **Public dashboard:** <https://ibrahimhamzza.github.io/financial-market-data-pipeline/>
-- **Demo video:** <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1>
 - **Deployment method:** GitHub Pages static interactive snapshot (`gh-pages` branch, `/` path);
   the full SSE app stays on `localhost:8050` and is documented in
   [`docs/10_live_dashboard.md`](docs/10_live_dashboard.md).
