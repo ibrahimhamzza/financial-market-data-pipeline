@@ -1,6 +1,8 @@
+> **HISTORICAL — 4 December 2026.** Retained for provenance. Superseded by README.md and Project_Documentation.pdf. Some counts and delivery statuses are stale.
+
 # DEPI Graduation Project — Complete Technical Walkthrough & Instructor Preparation
 
-**Repository:** `/home/hamza/Projects/financial-market-data-pipeline`  
+**Repository:** `financial-market-data-pipeline` (clone URL in README)
 **Generated:** 2026-10-28  
 **Status refreshed:** 2026-12-04 — runtime verification, real screenshots, and current test counts added.
 
@@ -242,7 +244,7 @@ Both runs wrote `pipeline_runs` rows (`id=5` and `id=6`) and produced real UI ca
 | `tests/test_airflow_dag.py` | DAG parses without metadata DB, five tasks, order, schedule |
 
 ### Test run (PostgreSQL available)
-**Command:** `cd /home/hamza/Projects/financial-market-data-pipeline && .venv/bin/python -m pytest -q`
+**Command:** `.venv/bin/python -m pytest -q` (from the repository root)
 **Result:** **147 passed, 0 failed, 0 skipped, 1 warning in 13.67s** (warning: Airflow/Pendulum deprecation notice). Earlier full runs on 4 Dec 2026 gave the same result in 14–15 s.
 
 The earlier “offline only” limitation no longer applies: `test_db_hardening.py` and `test_live_app.py` exercise real PostgreSQL schemas (throw-away `t_<uuid>` schemas), and `test_airflow_dag.py` verifies the actual DAG definition. `test_airflow_dag.py` reads the parsed DAG from `DagBag.dags` rather than requiring an initialized Airflow metadata database.

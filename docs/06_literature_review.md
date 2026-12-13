@@ -84,13 +84,19 @@ These are **not** in the 4 December scope; they show we know the next profession
 
 ---
 
-## 9. Lecturer feedback & evaluation
+## 9. Feedback & evaluation
 
-*To be filled after the instructor reviews this document (DEPI “Literature Review — Feedback & Evaluation”).*
+Mentor/Supervisor: Eng. Abdallah Mahmoud
 
-| Date | Mentor | Summary of feedback | Action taken |
-|------|--------|---------------------|--------------|
-| | | | |
+| ⁦Date⁩ | ⁦Summary of feedback⁩ | ⁦Action taken⁩ |
+|------|---------------------|--------------|
+| ⁦Final discussion (date not recorded)⁩ | ⁦Verbal feedback: the project was assessed as very good, with no required changes. No written feedback or numeric score was issued.⁩ | ⁦None required. The documented future work in Section 8 remains the improvement plan.⁩ |
+
+---
+
+## 10. Final grading criteria
+
+No separate written grading criteria were provided to the team. The project was assessed against the DEPI Graduation Project Playbook and the Project Documentation Guidelines (program materials, 2026). The verbal assessment is recorded in Section 9. No numeric score or rubric is invented in this document.
 
 ---
 

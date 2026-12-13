@@ -238,7 +238,7 @@ The 12.49-second incremental run is far inside the 10-minute NFR target. The two
 |---:|---|---|---|---|
 | F1 | Resolved | Eight 2026-10-27 rows had NULL metrics after a one-day incremental batch | `daily_return` NULL on 2026-10-27 for all symbols | Recompute all metrics from raw history; verified 0 unexpected NULLs |
 | F2 | Info | 26 statistical return outliers (1.18%) | NVDA +31.48% on 2026-11-23 is the largest | Flagged for analyst review; not deleted, because large moves may be genuine |
-| F3 | Info | 140 volume observations at or above 1.5× | Max 2.97× (GOOGL, 2026-10-29) | Exposed through `v_volume_spikes`; no action required |
+| F3 | Info | 141 volume observations at or above 1.5× | Max 2.97× (GOOGL, 2026-10-29) | Exposed through `v_volume_spikes`; no action required |
 | F4 | Resolved | Run #1 was left `running` on 28 October | `end_time` was NULL until 4 December | `mark_stale_runs()` closed it as `failed` with an explicit message |
 | F5 | Pass | No duplicate keys, OHLC violations, null prices, orphan rows or close mismatches | Integrity table in §3 | Constraints and nightly quality gate remain in place |
 

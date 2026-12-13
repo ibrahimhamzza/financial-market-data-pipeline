@@ -1,10 +1,16 @@
 # DEPI Final Submission Checklist
 
-**Project:** Automated Financial Market Data Pipeline  
-**Program:** Digital Egypt Pioneers Initiative (DEPI) — Data Engineering Track  
-**Release:** v1.0.0 · 4 December 2026  
-**Repository:** <https://github.com/ibrahimhamzza/financial-market-data-pipeline>  
-**Live application:** <https://ibrahimhamzza.github.io/financial-market-data-pipeline/>
+**Project:** Automated Financial Market Data Pipeline
+**Program:** Digital Egypt Pioneers Initiative (DEPI) — Data Engineering Track
+**Target release:** v1.0.0
+**Data snapshot:** 4 December 2026
+**Submission date:** 15 December 2026
+**Repository:** https://github.com/ibrahimhamzza/financial-market-data-pipeline
+**Public dashboard (snapshot):** https://ibrahimhamzza.github.io/financial-market-data-pipeline/
+**Local live app:** `python -m live.server` → http://127.0.0.1:8050 (not public)
+
+> Status as of 13 December 2026. READY = local file verified. PENDING = publication pending.
+> TO VERIFY = post-release check. MANUAL = portal step.
 
 ---
 
@@ -21,24 +27,22 @@
 
 ## 2. Required deliverables
 
-All files are staged in `submission/` and published on the **v1.0.0** GitHub release.
-The demo video stays on the **demo-v1** release, as planned.
-
 | # | Deliverable | Local file | Public URL | Status |
 |---:|---|---|---|---|
-| 1 | Project Description | `submission/Project_Description.pdf` | [Project_Description.pdf](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Project_Description.pdf) | **Ready** |
-| 2 | Final Presentation (PPTX) | `submission/DEPI_Financial_Pipeline_Final.pptx` | [PPTX](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Final.pptx) | **Ready** — 10 slides |
-| 3 | Final Presentation (PDF) | `submission/DEPI_Financial_Pipeline_Final.pdf` | [PDF](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Final.pdf) | **Ready** — 10 pages |
-| 4 | Source Code ZIP | `submission/Financial_Market_Data_Pipeline_Source.zip` | [Source ZIP](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Financial_Market_Data_Pipeline_Source.zip) | **Ready** — integrity checked |
-| 5 | Live Application URL | — | <https://ibrahimhamzza.github.io/financial-market-data-pipeline/> | **Live** — HTTP 200, interactive |
-| 6 | Project Documentation | `submission/Project_Documentation.pdf` | [Project_Documentation.pdf](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Project_Documentation.pdf) | **Ready** — cover + TOC |
-| 7 | Video Demo | `submission/financial_pipeline_demo.mp4` | [demo-v1](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1) | **Ready** — 2:44, 1920×1080, audio |
-| 8 | GitHub repository | — | <https://github.com/ibrahimhamzza/financial-market-data-pipeline> | **Ready** — tag `v1.0.0` |
-| 9 | Data Quality Report | `submission/Data_Quality_Report.pdf` | [Data_Quality_Report.pdf](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Data_Quality_Report.pdf) | **Ready** |
-| 10 | ERD | `submission/ERD.png` | [ERD.png](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/ERD.png) | **Ready** |
-| 11 | System architecture | `submission/system-architecture.png` | [system-architecture.png](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/system-architecture.png) | **Ready** |
-| 12 | Submission checklist | `submission/Submission_Checklist.md` | [docs/Submission_Checklist.md](https://github.com/ibrahimhamzza/financial-market-data-pipeline/blob/main/docs/Submission_Checklist.md) | **Ready** |
-| 13 | Portal copy-paste fields | `submission/portal_fields.md` | local staging file | **Ready** |
+| 1 | Project Description | `submission/Project_Description.pdf` | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Project_Description.pdf | READY local · PENDING release |
+| 2 | Final Presentation (PPTX) | `submission/DEPI_Financial_Pipeline_Final.pptx` | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Final.pptx | READY local — 14 slides · PENDING release |
+| 3 | Final Presentation (PDF) | `submission/DEPI_Financial_Pipeline_Final.pdf` | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Final.pdf | READY local — 14 pages · PENDING release |
+| 4 | Source Code ZIP | `submission/Financial_Market_Data_Pipeline_Source.zip` | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Financial_Market_Data_Pipeline_Source.zip | READY local — rebuilt from final commit · PENDING release |
+| 5 | Public dashboard (snapshot) | `docs/app/` | https://ibrahimhamzza.github.io/financial-market-data-pipeline/ | READY local · TO VERIFY HTTP 200 |
+| 6 | Project Documentation | `submission/Project_Documentation.pdf` | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Project_Documentation.pdf | READY local — 97 pages · PENDING release |
+| 7 | Video Demo | `demo/demo.mp4` (stage to `submission/demo.mp4`) | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/demo.mp4 | LOCAL READY — 6:25, 1920×1080, HEVC hvc1 + AAC · TO VERIFY 2–4 min brief |
+| 8 | GitHub repository | — | https://github.com/ibrahimhamzza/financial-market-data-pipeline | PENDING — final commit/tag v1.0.0 |
+| 9 | Data Quality Report | `submission/Data_Quality_Report.pdf` | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Data_Quality_Report.pdf | READY local — 10 pages, 141 volume spikes · PENDING release |
+| 10 | ERD | `submission/ERD.png` | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/ERD.png | READY local · PENDING release |
+| 11 | System architecture | `submission/system-architecture.png` | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/system-architecture.png | READY local · PENDING release |
+| 12 | Project Infographic (PPTX + PDF + PNG) | `submission/DEPI_Financial_Pipeline_Infographic.pptx` · `.pdf` · `.png` | [PPTX](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Infographic.pptx) · [PDF](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Infographic.pdf) · [PNG](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Infographic.png) | READY local — 1 slide · one-page PDF · 2560×1440 PNG · PENDING release |
+| 13 | Submission checklist | `submission/Submission_Checklist.md` | `docs/Submission_Checklist.md` | READY local |
+| 14 | Portal fields | `submission/portal_fields.md` | local staging | READY local · MANUAL |
 
 ---
 
@@ -46,11 +50,9 @@ The demo video stays on the **demo-v1** release, as planned.
 
 | Submission place | Destination | Status |
 |---|---|---|
-| **Place 1 — DEPI portal** | Official DEPI graduation-project submission form (manual upload by the team leader) | **Pending — manual step** |
-| **Place 2 — GitHub release** | <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/v1.0.0> | **Published and verified** |
-
-The local `submission/` folder is the staging area for the portal upload. It is gitignored so the
-public repository stays clean; every artifact in it also exists in the v1.0.0 release.
+| DEPI portal | Official form URL not provided | MANUAL — team leader |
+| GitHub release | https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/v1.0.0 | PENDING — publication |
+| Public dashboard | https://ibrahimhamzza.github.io/financial-market-data-pipeline/ | Static snapshot; local SSE app not public |
 
 ---
 
@@ -58,29 +60,39 @@ public repository stays clean; every artifact in it also exists in the v1.0.0 re
 
 | Check | Result |
 |---|---|
-| Test suite | **147 passed, 0 failed, 0 skipped** |
-| Public application | **HTTP 200**, symbol/range controls and charts interactive |
-| Video | **2:44**, 1920×1080, H.264 + AAC audio, asset HTTP 200 |
-| Presentation | **10 slides**; PDF **10 pages**; slide 6 states **PostgreSQL 14.24** |
-| Source ZIP | Opens cleanly, `README.md` at root, no `.env` or secrets |
-| Release assets | All v1.0.0 asset URLs return **HTTP 200** |
-| Repository | `main` clean; tag `v1.0.0` points to the final commit |
-| Secrets | `.env` ignored; no credentials tracked or packaged |
+| Test suite | 147 passed, 0 failed, 0 skipped (recorded 4 Dec 2026) |
+| Data | 8 symbols · 2,216 raw / 2,216 transformed · 277 XNYS sessions · 100% coverage · 0 duplicates/OHLC/orphans |
+| Quality report | 10 pages · 141 volume spikes |
+| Presentation | 14 slides / 14 pages |
+| Infographic | 1 slide · 2560×1440 PNG · one-page PDF |
+| Project documentation | 97 pages |
+| Video | 6:25, 1920×1080, HEVC hvc1 + AAC · 2–4 min brief open |
+| Public dashboard | Static snapshot; HTTP 200 TO VERIFY |
+| Release | PENDING |
 
 ---
 
-## 5. Final sign-off
+## 5. Compliance notes
+
+- Video: current cut 6:25; official project brief says 2–4 minutes. Mentor confirmation or a 4-minute cut is pending. Do not claim compliance until resolved.
+- Public dashboard: the GitHub Pages URL is a static snapshot. The full SSE app runs locally at 127.0.0.1:8050 and is not publicly hosted.
+- Release assets: not yet published; PENDING/TO VERIFY statuses are intentional.
+- The docs/deck use "live dashboard" for the local SSE app; the public page is always called a snapshot.
+
+---
+
+## 6. Final sign-off
 
 - [x] Project Description prepared
-- [x] Final Presentation prepared (PPTX + PDF)
-- [x] Source Code ZIP prepared and verified
-- [x] Live Application published
-- [x] Project Documentation prepared
-- [x] Video Demo published
-- [x] GitHub repository finalized and tagged `v1.0.0`
-- [x] GitHub release published with all required assets
-- [ ] **Upload the complete package to the DEPI portal**
-- [ ] **Submit to the DEPI portal and save the confirmation**
+- [x] Final Presentation prepared (14 slides + PDF)
+- [x] Project Infographic prepared (1 slide + PDF + 2560×1440 PNG)
+- [x] Source ZIP rebuilt from final commit
+- [x] Public dashboard snapshot available (HTTP check pending)
+- [x] Project Documentation prepared (97 pages)
+- [ ] Video compliance confirmed (2–4 min / mentor approval)
+- [ ] GitHub repository finalized and tagged v1.0.0
+- [ ] GitHub release published with all assets
+- [ ] Portal package uploaded
+- [ ] Portal submission completed and confirmation saved
 
-**Team leader:** Ibrahim Sayed Muhammed — 21118171  
-**Submission date:** 4 December 2026
+**Submission date:** 15 December 2026

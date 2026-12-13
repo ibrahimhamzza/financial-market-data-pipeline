@@ -331,7 +331,7 @@ md(
   windows, 392 50-day windows, 160 volatility rows. **0 unexpected NULLs.**
 - **Freshness passes:** 0 XNYS sessions behind 2026-12-03.
 - **26 statistical outliers** (1.18% of non-null returns) are flagged for review, not deleted.
-- **140 volume observations ≥ 1.5×**, 34 ≥ 2×, 0 ≥ 3×.
+- **141 volume observations ≥ 1.5×**, 34 ≥ 2×, 0 ≥ 3×.
 - **6 pipeline runs:** 5 success, 1 stale run closed as failed. The two data-bearing runs loaded
   2,216 rows; no-new-data runs correctly inserted 0.
 

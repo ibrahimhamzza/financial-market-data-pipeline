@@ -4,9 +4,9 @@
 
 An end-to-end batch ETL pipeline that extracts daily US equity OHLCV data from a financial
 REST API, validates and cleans it, computes financial metrics, loads it into PostgreSQL, and
-orchestrates the whole flow with Apache Airflow. The repository also ships a read-only live
-dashboard, executed Jupyter evidence, analytical SQL, and a data-quality report generated from
-the real database.
+orchestrates the whole flow with Apache Airflow. The repository also ships a read-only local live
+dashboard, a public static snapshot, executed Jupyter evidence, analytical SQL, and a data-quality
+report generated from the real database.
 
 ---
 
@@ -18,6 +18,8 @@ the real database.
 | B | Ali Khaled Fawzy Mansour | 21060005 | API & Data Ingestion Engineer |
 | C | Bavly Osam Geedy Arean | 21076897 | Database & SQL Analytics Engineer |
 | D | Emmanuel George Samy Riad | 21171868 | QA, Visualization & Documentation |
+
+**Mentor/Supervisor:** Eng. Abdallah Mahmoud
 
 ---
 
@@ -52,6 +54,7 @@ Evidence: [Data Quality Report](docs/Data_Quality_Report.md) ·
 | Link | URL |
 |---|---|
 | **Interactive snapshot (public)** | **https://ibrahimhamzza.github.io/financial-market-data-pipeline/** |
+| **Demo video (6:25, MP4)** | **https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/demo.mp4** |
 | **Final release (all deliverables)** | **[v1.0.0](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/v1.0.0)** |
 | **Submission checklist** | **[docs/Submission_Checklist.md](docs/Submission_Checklist.md)** |
 | **Full live SSE app (localhost)** | `python -m live.server` → <http://127.0.0.1:8050> |
@@ -72,8 +75,9 @@ git push origin $(git subtree split --prefix docs/app):refs/heads/gh-pages
 Deployment method and verification: [`docs/15_deployment.md`](docs/15_deployment.md).
 
 The final **v1.0.0** GitHub release packages the source ZIP, presentation (PPTX/PDF), project
-documentation, data-quality report, ERD and system architecture. The video remains on the
-release. The manual DEPI portal upload is tracked in
+documentation, data-quality report, ERD and system architecture. The video is hosted on the
+[demo.mp4](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/demo.mp4)
+at 6:25. The manual DEPI portal upload is tracked in
 [`docs/Submission_Checklist.md`](docs/Submission_Checklist.md).
 
 ---
@@ -104,7 +108,7 @@ Extract ──► Validate ──► Transform ──► Load ──► Quality 
   holidays are gated by the XNYS calendar.
 - **Audit:** every execution writes `pipeline_runs` (start, end, status, rows, duration, error);
   stale `running` rows are closed automatically.
-- **Analytics:** SQL views, window functions, CTEs, Jupyter, and a dependency-free live dashboard.
+- **Analytics:** SQL views, window functions, CTEs, Jupyter, and a dependency-free local live dashboard.
 
 The complete design, DFDs, sequence diagram, state machine and ERD are in
 [`docs/08_system_analysis_and_design.md`](docs/08_system_analysis_and_design.md).
@@ -145,7 +149,7 @@ financial-market-data-pipeline/
 ### Prerequisites
 
 - Python **3.10**
-- PostgreSQL **14.24** (verified on the demo host)
+- PostgreSQL **14+** (verified on 14.24)
 - Apache Airflow **2.8.1** (only for the scheduled path; the pipeline also runs from the CLI)
 - Linux/macOS, or Windows through WSL2
 
@@ -167,12 +171,13 @@ cp .env.example .env
 # Edit .env with your PostgreSQL password and, if used, ALPHA_VANTAGE_API_KEY.
 ```
 
-`.env` is gitignored. `.env.example` contains safe example values only. Key settings:
+`DB_USER` is `pipeline_app`, and `DB_PASSWORD` must be the same strong password used for that role
+in step 3. `.env` is gitignored. `.env.example` contains safe example values only. Key settings:
 
 | Variable | Default | Purpose |
 |---|---|---|
 | `DB_HOST` / `DB_PORT` | `localhost` / `5432` | PostgreSQL connection |
-| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `financial_db` / `postgres` / — | Database credentials |
+| `DB_NAME` / `DB_USER` / `DB_PASSWORD` | `financial_db` / `pipeline_app` / — | Database credentials |
 | `DATA_SOURCE` | `yfinance` | `yfinance` (development) or `alphavantage` (official REST API) |
 | `ALPHA_VANTAGE_API_KEY` | — | Required only for `DATA_SOURCE=alphavantage` |
 | `SYMBOLS` | 8 tickers above | Comma-separated symbol list |
@@ -181,9 +186,14 @@ cp .env.example .env
 ### 3. Create the database and schema
 
 ```bash
-psql -U postgres -c "CREATE DATABASE financial_db;"
+sudo -u postgres psql -c "CREATE ROLE pipeline_app LOGIN PASSWORD 'change_me';"
+sudo -u postgres psql -c "CREATE DATABASE financial_db OWNER pipeline_app;"
 python -m database.init_db        # migrations → schema → views (idempotent)
 ```
+
+Replace `change_me` with the same strong password as `.env`, and skip the two `CREATE` commands if
+the role and database already exist. `sudo -u postgres` is required because Ubuntu's default `psql`
+uses peer authentication, so `psql -U postgres` fails for a normal login.
 
 ### 4. Run the pipeline
 
@@ -219,9 +229,14 @@ The public GitHub Pages page is the static interactive snapshot described in
 # 147 passed, 0 failed, 0 skipped
 ```
 
+DB integration tests create a throw-away PostgreSQL schema and skip only when PostgreSQL is
+unreachable.
+
 ---
 
 ## 🕒 Airflow scheduling
+
+Run these three exports in every terminal that runs an Airflow command.
 
 ```bash
 export AIRFLOW_HOME=$(pwd)/.airflow
@@ -234,6 +249,8 @@ airflow users create --username admin --firstname Admin --lastname User \
 airflow webserver --port 8081       # terminal 1
 airflow scheduler                   # terminal 2
 ```
+
+Airflow prompts for a password; choose a strong one. Do not use admin/admin.
 
 Open <http://localhost:8081>, unpause `financial_pipeline_dag`, and trigger it. The DAG is:
 
@@ -314,7 +331,7 @@ Real Airflow screenshots are in [`docs/screenshots/`](docs/screenshots/) and emb
 [`docs/Data_Quality_Report.md`](docs/Data_Quality_Report.md) · [PDF](docs/Data_Quality_Report.pdf)
 
 Real database results: 2,216 bars, 277 sessions, 100% coverage, zero duplicate keys, zero OHLC
-violations, zero null required prices, 26 statistical return outliers flagged for review, 140
+violations, zero null required prices, 26 statistical return outliers flagged for review, 141
 volume observations ≥ 1.5×, and complete pipeline-run history. Seven charts are embedded in the
 report and stored in [`docs/charts/quality/`](docs/charts/quality/).
 
@@ -355,6 +372,7 @@ transaction** and only executes `SELECT` statements.
 ### Public demo and video
 
 - **Public dashboard:** <https://ibrahimhamzza.github.io/financial-market-data-pipeline/>
+- **Demo video (6:25, MP4):** <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/demo.mp4>
 - **Deployment method:** GitHub Pages static interactive snapshot (`gh-pages` branch, `/` path);
   the full SSE app stays on `localhost:8050` and is documented in
   [`docs/10_live_dashboard.md`](docs/10_live_dashboard.md).

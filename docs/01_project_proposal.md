@@ -80,7 +80,7 @@ Without an automated pipeline, the work is manual (download, clean, recalculate 
 | Language | Python 3.10+ |
 | Processing | Pandas, NumPy |
 | APIs | Alpha Vantage, yfinance, `requests` |
-| Database | PostgreSQL 15, SQLAlchemy, psycopg2 |
+| Database | PostgreSQL 14+ (verified on 14.24), SQLAlchemy, psycopg2 |
 | Orchestration | Apache Airflow 2.x |
 | Visualization | Matplotlib, Plotly, Jupyter |
 | Testing | pytest |
@@ -109,6 +109,7 @@ Emails will be added in [03_task_assignment_and_roles.md](./03_task_assignment_a
 | Planning, literature, requirements | 16 Oct 2026 | This `docs/` pack on GitHub |
 | System analysis & design | 6 Nov 2026 | Architecture diagram, ERD, schema SQL, API notes |
 | Implementation | 30 Nov 2026 | Working ingestion, transform, load, Airflow DAG |
-| Presentation, testing & reports | 4 Dec 2026 | Tests, quality report, DEPI slides, ZIP + GitHub |
+| Data snapshot, testing & reports | 4 Dec 2026 | Snapshot, tests, quality report, DEPI slides |
+| Final submission & portal upload | 15 Dec 2026 | v1.0.0 release, source ZIP, portal upload, confirmation |
 
 Detailed weekly work is in [02_project_plan.md](./02_project_plan.md).

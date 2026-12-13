@@ -33,7 +33,7 @@ An automated ETL pipeline for eight US equities:
 6. **Orchestrate** the five tasks with Airflow on weekdays at **18:00 America/New_York**, after
    the US market close, with three retries.
 7. **Analyse** the result through SQL views, ten CTE/window-function queries, an executed
-   Jupyter notebook, a data-quality report, and a read-only live dashboard.
+   Jupyter notebook, a data-quality report, a read-only local live dashboard, and a public static snapshot.
 
 ```
 API → extract → validate → transform → load → quality_check → PostgreSQL
@@ -64,7 +64,7 @@ exchange_calendars (XNYS) · Matplotlib · Jupyter · pytest · Mermaid.
 | Orchestration | `dags/financial_pipeline_dag.py` + real Airflow screenshots |
 | Quality | [Data Quality Report](./Data_Quality_Report.md) (Markdown + PDF + 7 charts) |
 | Analysis | Executed notebook + 10 SQL queries with CSV results |
-| Product | Read-only live dashboard (`live/`) |
+| Product | Read-only local live dashboard (`live/`) + public snapshot (`docs/app/`) |
 | Documentation | This pack, README, ERD, architecture, user manual, deployment guide |
 | QA | 147 passing tests, 0 failed, 0 skipped |
 

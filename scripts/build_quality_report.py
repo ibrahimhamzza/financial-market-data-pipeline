@@ -314,6 +314,25 @@ def collect_metrics(raw: pd.DataFrame, trans: pd.DataFrame, runs: pd.DataFrame) 
     return metrics
 
 
+def make_volume_chart(metrics: dict) -> None:
+    CHARTS.mkdir(parents=True, exist_ok=True)
+    spike_count = metrics["volume"]["spike_counts"]["gte_1_5"]
+    top = pd.DataFrame(metrics["volume"]["top"]).sort_values("volume_ratio")
+    fig, ax = plt.subplots(figsize=(9, 4.2))
+    labels = [f"{row.symbol} {row.trade_date}" for row in top.itertuples()]
+    ax.barh(labels, top["volume_ratio"], color="#c44e52")
+    ax.axvline(1.5, color="#444", linestyle="--", linewidth=1, label="1.5x threshold")
+    ax.axvline(2.0, color="#111", linestyle=":", linewidth=1, label="2.0x threshold")
+    for y, value in enumerate(top["volume_ratio"]):
+        ax.text(value + 0.02, y, f"{value:.2f}x", va="center", fontsize=8)
+    ax.set_xlabel("Volume / 7-day average volume")
+    ax.set_title(f"Ten largest volume spikes (all {spike_count} observations above 1.5x)")
+    ax.legend(fontsize=8, loc="lower right")
+    fig.tight_layout()
+    fig.savefig(CHARTS / "volume.png", bbox_inches="tight")
+    plt.close(fig)
+
+
 def make_charts(raw: pd.DataFrame, trans: pd.DataFrame, runs: pd.DataFrame, metrics: dict) -> None:
     CHARTS.mkdir(parents=True, exist_ok=True)
 
@@ -381,20 +400,7 @@ def make_charts(raw: pd.DataFrame, trans: pd.DataFrame, runs: pd.DataFrame, metr
     plt.close(fig)
 
     # 4. Volume spikes.
-    top = pd.DataFrame(metrics["volume"]["top"]).sort_values("volume_ratio")
-    fig, ax = plt.subplots(figsize=(9, 4.2))
-    labels = [f"{row.symbol} {row.trade_date}" for row in top.itertuples()]
-    ax.barh(labels, top["volume_ratio"], color="#c44e52")
-    ax.axvline(1.5, color="#444", linestyle="--", linewidth=1, label="1.5x threshold")
-    ax.axvline(2.0, color="#111", linestyle=":", linewidth=1, label="2.0x threshold")
-    for y, value in enumerate(top["volume_ratio"]):
-        ax.text(value + 0.02, y, f"{value:.2f}x", va="center", fontsize=8)
-    ax.set_xlabel("Volume / 7-day average volume")
-    ax.set_title("Ten largest volume spikes (all 140 observations above 1.5x)")
-    ax.legend(fontsize=8, loc="lower right")
-    fig.tight_layout()
-    fig.savefig(CHARTS / "volume.png", bbox_inches="tight")
-    plt.close(fig)
+    make_volume_chart(metrics)
 
     # 5. Latest drawdown.
     draw = pd.DataFrame(metrics["drawdowns"]["latest"]).sort_values("max_drawdown")
@@ -438,6 +444,7 @@ def build_markdown(raw: pd.DataFrame, trans: pd.DataFrame, runs: pd.DataFrame, m
     rows = scope["raw_rows"]
     run_info = m["runs"]
     per_symbol = m["per_symbol"]
+    spike_count = m["volume"]["spike_counts"]["gte_1_5"]
 
     def ratio_text(value):
         return "—" if value is None else f"{value:.2f}x"
@@ -689,7 +696,7 @@ The 12.49-second incremental run is far inside the 10-minute NFR target. The two
 |---:|---|---|---|---|
 | F1 | Resolved | Eight 2026-10-27 rows had NULL metrics after a one-day incremental batch | `daily_return` NULL on 2026-10-27 for all symbols | Recompute all metrics from raw history; verified 0 unexpected NULLs |
 | F2 | Info | 26 statistical return outliers (1.18%) | NVDA +31.48% on 2026-11-23 is the largest | Flagged for analyst review; not deleted, because large moves may be genuine |
-| F3 | Info | 140 volume observations at or above 1.5× | Max 2.97× (GOOGL, 2026-10-29) | Exposed through `v_volume_spikes`; no action required |
+| F3 | Info | {spike_count} volume observations at or above 1.5× | Max 2.97× (GOOGL, 2026-10-29) | Exposed through `v_volume_spikes`; no action required |
 | F4 | Resolved | Run #1 was left `running` on 28 October | `end_time` was NULL until 4 December | `mark_stale_runs()` closed it as `failed` with an explicit message |
 | F5 | Pass | No duplicate keys, OHLC violations, null prices, orphan rows or close mismatches | Integrity table in §3 | Constraints and nightly quality gate remain in place |
 
@@ -790,6 +797,18 @@ def render_pdf(html_path: Path, pdf_path: Path) -> None:
 
 
 def main() -> None:
+    if "--volume-chart-only" in sys.argv:
+        metrics = json.loads((RESULTS / "quality_metrics.json").read_text(encoding="utf-8"))
+        make_volume_chart(metrics)
+        print("Rebuilt volume.png")
+        return
+    if "--render-only" in sys.argv:
+        markdown_text = REPORT_MD.read_text(encoding="utf-8")
+        html_path = Path("/tmp/opencode/Data_Quality_Report.html")
+        html_path.write_text(markdown_to_html(markdown_text), encoding="utf-8")
+        render_pdf(html_path, REPORT_PDF)
+        print(f"Wrote {REPORT_PDF}")
+        return
     DOCS.mkdir(exist_ok=True)
     RESULTS.mkdir(parents=True, exist_ok=True)
     raw, trans, runs = load_frames()

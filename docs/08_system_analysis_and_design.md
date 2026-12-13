@@ -727,7 +727,7 @@ flowchart TB
     subgraph laptop [Student workstation]
         PY[Python 3.10 venv]
         AF[Airflow webserver + scheduler]
-        PG[(PostgreSQL 15)]
+        PG[(PostgreSQL 14.24)]
         DISK[raw_data/ JSON]
         PY --> AF
         PY --> PG
@@ -771,7 +771,7 @@ This section explains why each technology is used in this repository. Every core
 | **`alpha-vantage` Python package** | Listed as a dependency, but the application calls the REST endpoint directly with `requests` | Not used by application code | `requirements.txt`; no import in `ingestion/` |
 | **SQLAlchemy 1.4.52** | Engine/connection management, parameterised SQL, transactions, and DataFrame reads; 1.4 is pinned because Airflow 2.8.1 requires it | Implemented | `database/db_connector.py`, `database/loader.py`, `ingestion/incremental.py`, `transform/quality.py`; `requirements.txt` comment |
 | **psycopg2-binary** | PostgreSQL DBAPI driver selected by the `postgresql+psycopg2` SQLAlchemy URL | Implemented as the driver dependency | `config/settings.py` `database_url()`; `requirements.txt` |
-| **PostgreSQL 15** | Persistent relational store: unique `(symbol, trade_date)` keys, `ON CONFLICT` inserts/upserts, audit table, and SQL window-function analytics | Verified 4 Dec 2026: `financial_db` holds 2,216 raw/transformed bars through 2026-12-03 for 8 symbols | `database/schema.sql`, `database/loader.py`, `database/analytics.sql`, `database/views.sql` |
+| **PostgreSQL 14.24** | Persistent relational store (14+ supported): unique `(symbol, trade_date)` keys, `ON CONFLICT` inserts/upserts, audit table, and SQL window-function analytics | Verified 4 Dec 2026: `financial_db` holds 2,216 raw/transformed bars through 2026-12-03 for 8 symbols | `database/schema.sql`, `database/loader.py`, `database/analytics.sql`, `database/views.sql` |
 | **Apache Airflow 2.8.1** | Control plane: weekday schedule, task dependencies, retries, and run visibility; the CLI path remains available for manual runs | Verified 4 Dec 2026: `financial_pipeline_dag` ran twice successfully on the project's port-8081 instance | `dags/financial_pipeline_dag.py`, `pipeline.py`, `requirements.txt` |
 | **pytest** | Unit, PostgreSQL integration, Airflow, and live-app tests | Implemented — 147 passed, 0 failed, 0 skipped (4 Dec 2026) | `tests/`, [13_testing_and_qa.md](./13_testing_and_qa.md) |
 | **Matplotlib / Jupyter** | Data-quality charts and the executed evidence notebook | Implemented — 7 report PNGs and a 14-code-cell notebook with 5 embedded charts | `docs/charts/quality/`, `notebooks/01_data_quality_report.ipynb` |

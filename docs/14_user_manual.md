@@ -1,7 +1,7 @@
 # User Manual
 
 **Audience:** operator, analyst, or teammate running the pipeline on a workstation.  
-**Verified environment:** Linux, Python 3.10, PostgreSQL 15, Apache Airflow 2.8.1, 4 December 2026.
+**Verified environment:** Linux, Python 3.10, PostgreSQL 14.24 (14+ supported), Apache Airflow 2.8.1, 4 December 2026.
 
 ---
 
@@ -33,7 +33,7 @@ source .venv/bin/activate
 
 ```bash
 python --version                 # 3.10.x
-psql --version                   # PostgreSQL 15.x
+psql --version   # PostgreSQL 14+ (verified on 14.24)
 pg_isready                       # "accepting connections"
 ```
 
@@ -57,8 +57,8 @@ Edit `.env`:
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=financial_db
-DB_USER=postgres
-DB_PASSWORD=<your local password>
+DB_USER=pipeline_app
+DB_PASSWORD=<your strong password>
 DATA_SOURCE=yfinance
 SYMBOLS=AAPL,MSFT,GOOGL,AMZN,META,TSLA,NVDA,JPM
 ```
@@ -69,9 +69,14 @@ Never commit `.env`; the repository ignores it.
 ### 2.4 Create the database
 
 ```bash
-psql -U postgres -c "CREATE DATABASE financial_db;"
+sudo -u postgres psql -c "CREATE ROLE pipeline_app LOGIN PASSWORD '<your strong password>';"
+sudo -u postgres psql -c "CREATE DATABASE financial_db OWNER pipeline_app;"
 python -m database.init_db
 ```
+
+Use the same password as `.env`, and skip the `CREATE` commands if the role and database already
+exist. `sudo -u postgres` is needed because Ubuntu's default `psql` uses peer authentication, so
+`psql -U postgres` fails for a normal login.
 
 `init_db` applies `database/migrations/*.sql`, then `schema.sql`, then `views.sql`, in one
 transaction. It is safe to re-run after pulling changes.

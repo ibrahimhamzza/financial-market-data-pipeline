@@ -1,7 +1,7 @@
 # Project Plan
 
 **Project:** Automated Financial Market Data Pipeline
-**Calendar:** 16 October 2026 → 4 December 2026 (DEPI official checkpoints)
+**Calendar:** 16 October 2026 → 15 December 2026 (final submission; data snapshot 4 December 2026)
 **Internal method:** 8 technical phases mapped onto those dates
 
 The internal 12-week playbook is compressed to match DEPI submission dates. Technical order does not change: setup → research → ingest → transform → SQL/incremental → Airflow → tests → presentation.
@@ -74,7 +74,7 @@ gantt
 
 **Environment (everyone)**
 
-Python 3.10+, Git, VS Code, PostgreSQL 15 (or access to a shared instance), Alpha Vantage key (free tier).
+Python 3.10+, Git, VS Code, PostgreSQL 14+ (verified on 14.24; or access to a shared instance), Alpha Vantage key (free tier).
 
 ---
 

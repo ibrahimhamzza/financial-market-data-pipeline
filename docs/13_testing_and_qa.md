@@ -110,7 +110,9 @@ Re-generate the inventory:
 | Notebook | `01_data_quality_report.ipynb` executed; 14 code cells, 5 charts, 0 errors |
 | Analytical SQL | 10 queries executed; results in `docs/Analytical_SQL_Results.md` + CSV |
 | Dashboard | Captured against the real database; light, dark, and mobile screenshots |
-| Report | `Data_Quality_Report.md` + 8-page PDF generated from the DB |
+| Report | `Data_Quality_Report.md` + 10-page standalone PDF generated from the DB |
+
+The final Project_Documentation.pdf includes the full Data Quality Report.
 
 ---
 

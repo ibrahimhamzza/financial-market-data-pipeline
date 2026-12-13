@@ -250,8 +250,8 @@ and JSON; it does not run Flask, a database connection or Server-Sent Events.
 
 **Verified public URL:** <https://ibrahimhamzza.github.io/financial-market-data-pipeline/>
 
-**Demo video:** <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1>
-— 1920×1080, 2:44, with narration; published as the `demo-v1` prerelease (not the final project tag).
+**Demo video:** <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/demo.mp4>
+— 1920×1080, 6:25, with narration; included in the `v1.0.0` release.
 
 Generate the snapshot from the same read-only queries as the local dashboard:
 
@@ -407,11 +407,11 @@ The deployment is accepted when all of the following are true:
 
 ## 11. Final submission package (v1.0.0)
 
-The final release is published at
+The final release is hosted at
 <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/v1.0.0>.
-The video remains on the separate
-[`demo-v1`](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1)
-release.
+The demo video is hosted at
+[demo.mp4](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/demo.mp4)
+(1920×1080, 6:25).
 
 | Deliverable | Release asset |
 |---|---|
@@ -421,8 +421,8 @@ release.
 | Project documentation | [Project_Documentation.pdf](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Project_Documentation.pdf) |
 | Data-quality report | [Data_Quality_Report.pdf](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/Data_Quality_Report.pdf) |
 | Diagrams | [ERD.png](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/ERD.png) · [system-architecture.png](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/system-architecture.png) |
-| Demo video | [demo-v1](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1) |
-| Live application | <https://ibrahimhamzza.github.io/financial-market-data-pipeline/> |
+| Demo video | [demo.mp4](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/demo.mp4) (6:25, 1920×1080) |
+| Public dashboard (snapshot) | <https://ibrahimhamzza.github.io/financial-market-data-pipeline/> |
 
 The local staging copy lives in `submission/` (gitignored). The only manual step is uploading the
 same files to the DEPI portal; status is tracked in

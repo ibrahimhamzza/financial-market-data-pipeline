@@ -56,7 +56,24 @@ What we should deliver in this project/
 demo/audio/
 demo/frames/
 demo/build/
-demo/financial_pipeline_demo.mp4
 
 # Local final submission staging (published on the v1.0.0 GitHub release)
 submission/
+
+# Local tooling, rehearsal data, and source media (not tracked)
+bin/
+raw_data_rehearsal/
+our photos/
+demo/*.mkv
+demo/*.mp4
+
+# Infographic authoring files (final PPTX/PDF/PNG are tracked)
+infographic/assets/
+infographic/build_infographic.py
+infographic/README.md
+
+# Local documentation generator (final PDF is published as a release asset)
+scripts/build_project_documentation.py
+
+# Source photos used only for local avatar crops
+photos/

@@ -232,7 +232,7 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 
 #### FR19 — Docker Compose for app + Postgres (optional)
 
-- **FR19-AC1:** If implemented, `docker compose up` starts a PostgreSQL 15 service and a pipeline service, with database readiness checked before the pipeline runs.
+- **FR19-AC1:** If implemented, `docker compose up` starts a PostgreSQL 14+ service and a pipeline service, with database readiness checked before the pipeline runs.
 - **FR19-AC2:** The pipeline service connects to the Compose database using environment variables, applies `schema.sql` and `views.sql`, and completes `python pipeline.py` without changing application code.
 - **FR19-AC3:** README documents the Docker setup and credentials are supplied through `.env`, not committed in Compose files.
 - **FR19-AC4:** Optional item. The delivered deployment is the native Python + PostgreSQL + Airflow path documented in [15_deployment.md](./15_deployment.md); Docker Compose is retained as an optional alternative and is not part of the must-have acceptance gate.
@@ -287,7 +287,7 @@ Metrics are calculated per symbol in ascending `trade_date` order.
 - **NFR4-AC1:** On a recorded reference machine, an incremental weekday run for the 8 default symbols completes extract → validate → transform → load → quality_check in less than 600 seconds, measured by `pipeline_runs.duration_seconds` or by the CLI wall-clock result. The evidence must record the date, hardware, data source, and whether the run was a first backfill or incremental.
 - **NFR4-AC2:** For `DATA_SOURCE=alphavantage`, a full refresh of 8 symbols with `outputsize=compact` sends at most 8 successful requests when no retries occur; each symbol is limited to at most `MAX_RETRIES` attempts by FR4. The total Alpha Vantage requests in a calendar day must remain at or below the free-tier limit of 25.
 - **NFR4-AC3:** The default development configuration uses `DATA_SOURCE=yfinance`, which consumes no Alpha Vantage quota. Alpha Vantage is used only for the official API demonstration or a limited symbol set.
-- **NFR4-AC4:** The reference host is an AMD Ryzen 5 5500 (6 cores / 12 threads) with 15 GB RAM, running Linux and PostgreSQL 15. Measured incremental run: **208 rows in 12.49 s** (`pipeline_runs id=4`); full backfill: **2,008 rows in 15.40 s** (`id=2`). The default development source is yfinance (no Alpha Vantage quota); Alpha Vantage use is an operator procedure with at most eight symbol requests per compact refresh.
+- **NFR4-AC4:** The reference host is an AMD Ryzen 5 5500 (6 cores / 12 threads) with 15 GB RAM, running Linux and PostgreSQL 14.24. Measured incremental run: **208 rows in 12.49 s** (`pipeline_runs id=4`); full backfill: **2,008 rows in 15.40 s** (`id=2`). The default development source is yfinance (no Alpha Vantage quota); Alpha Vantage use is an operator procedure with at most eight symbol requests per compact refresh.
 
 #### NFR5 — Maintainability — Modular packages (`ingestion`, `transform`, `database`, `dags`); docstrings; README setup
 

@@ -39,12 +39,13 @@ Real Airflow 2.8.1 and live-dashboard captures are in [`screenshots/`](./screens
 
 ## Final delivery package (v1.0.0)
 
-All S4/S5 delivery links are live and verified:
+Delivery links are listed below; verify each URL before submission:
 
 | Deliverable | Link |
 |---|---|
 | Public interactive application | <https://ibrahimhamzza.github.io/financial-market-data-pipeline/> |
-| Demo video (2:44) | <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/demo-v1> |
+| Demo video (6:25, MP4) | <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/demo.mp4> |
+| Project infographic (PPTX/PDF/PNG) | [PPTX](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Infographic.pptx) · [PDF](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Infographic.pdf) · [PNG](https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/download/v1.0.0/DEPI_Financial_Pipeline_Infographic.png) |
 | Final release (ZIP, deck, PDFs, diagrams) | <https://github.com/ibrahimhamzza/financial-market-data-pipeline/releases/tag/v1.0.0> |
 | Submission checklist | [Submission_Checklist.md](./Submission_Checklist.md) |
 
