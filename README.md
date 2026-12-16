@@ -128,7 +128,6 @@ financial-market-data-pipeline/
 │   ├── diagrams/              # Mermaid sources + SVG/PNG exports
 │   ├── results/sql/           # Full analytical query result sets (CSV)
 │   └── screenshots/           # Real Airflow, dashboard and public-page captures
-├── demo/                      # Demo script and 1080p video builder
 ├── ingestion/                 # API client, extractor, incremental watermark, XNYS gate
 ├── live/                      # Local SSE dashboard + static snapshot exporter
 ├── notebooks/                 # Executed data-quality notebook
